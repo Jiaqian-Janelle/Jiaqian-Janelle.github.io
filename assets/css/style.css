@@ -664,6 +664,8 @@ h3, .pub h3 { text-wrap: pretty; }
 .home .motto { margin: 1.7rem 0 0; padding: 0 0 0 1.4rem; border-left: none; color: var(--mit-red);
   font-style: italic; font-weight: 700; font-size: 1.14rem; line-height: 1.55; text-align: left; }
 .bio p + p { margin-top: .9rem; }
+.bio p { hyphens: auto; -webkit-hyphens: auto; }
+.nowrap { white-space: nowrap; }
 
 /* Research */
 .research p { text-align: justify; hyphens: auto; margin: 0 0 1rem; }
