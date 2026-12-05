@@ -673,6 +673,8 @@ h3, .pub h3 { text-wrap: pretty; }
 .research-list li::marker { color: var(--ink); }
 .research-list b { display: block; margin-bottom: .15rem; color: var(--ink); }
 .research a { border: none; }
+.research .research-cta { margin: 1.4rem 0 0; padding: .1rem 0 .1rem 1rem; border-left: 2px solid var(--mit-red); text-align: left; }
+.research .research-cta a { color: var(--mit-red); white-space: nowrap; }
 
 /* News: date column + one line per item */
 .news { list-style: none; margin: 0; padding: 0; }
