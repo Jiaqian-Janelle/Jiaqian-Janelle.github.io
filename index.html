@@ -94,7 +94,7 @@ layout: default
       <h4 class="pub-group">{{ label }}</h4>
       {% for pub in items %}
       <div class="pub{% if pub.image %} pub-fig{% endif %}{% if pub.layout == 'side' %} pub-side{% endif %}"{% if pub.key %} id="pub-{{ pub.key }}"{% endif %}>
-        {% if pub.image %}<div class="pub-thumb"><img src="{{ pub.image | relative_url }}" alt="Key figure: {{ pub.title }}" loading="lazy"></div>{% endif %}
+        {% if pub.image %}<div class="pub-thumb"><a href="{{ pub.image | relative_url }}" target="_blank" rel="noopener" title="Open full-size figure"><img src="{{ pub.image | relative_url }}" alt="Key figure: {{ pub.title }}" loading="lazy"></a></div>{% endif %}
         <div class="pub-body">
           <h3>{{ pub.title }}</h3>
           <p class="authors">{{ pub.authors | markdownify | remove: '<p>' | remove: '</p>' }}{% if pub.note %} <span class="pub-note">{{ pub.note }}</span>{% endif %}</p>

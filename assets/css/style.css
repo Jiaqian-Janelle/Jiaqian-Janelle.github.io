@@ -682,9 +682,11 @@ h3, .pub h3 { text-wrap: pretty; }
 
 /* Publications with key figure on the left */
 #publications .pub-fig .pub-thumb { margin: .3rem 0 .9rem; }
-#publications .pub-fig .pub-thumb img { max-height: 27rem; width: auto; max-width: 100%; }
-#publications .pub-side { display: grid; grid-template-columns: 13rem 1fr; gap: 1.6rem; align-items: start; }
+#publications .pub-fig .pub-thumb img { max-height: 18rem; width: auto; max-width: 100%; }
+#publications .pub-side { display: grid; grid-template-columns: 16rem 1fr; gap: 1.6rem; align-items: start; }
 #publications .pub-side .pub-thumb { margin: .2rem 0 0; }
+#publications .pub-thumb a { display: block; border: none; cursor: zoom-in; }
+#publications .pub-thumb a:hover img { border-color: var(--accent); }
 #publications .pub-side .pub-thumb img { width: 100%; max-height: none; }
 #publications .pub-thumb img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
 #publications .pub-thumb-ph { aspect-ratio: 16 / 9; border: 1px solid var(--rule); border-radius: 4px; display: grid; place-items: center;

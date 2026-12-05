@@ -51,6 +51,7 @@
   type: conference
   venue: "EMNLP 2026, Main Conference"
   image: /assets/images/pubs/attention-diversion.jpg
+  layout: side
   summary: "Shows that character-level noise such as typos and character swaps sharply degrades LLM reasoning, especially on multi-step tasks. Traces the loss to Attention Diversion, where fragmented subword tokens draw disproportionate attention in middle and final layers, and shows that only restoring both attention and token content recovers much of the gap."
   links:
     - { name: Paper, url: "https://aclanthology.org/2026.emnlp-main.720/" }
