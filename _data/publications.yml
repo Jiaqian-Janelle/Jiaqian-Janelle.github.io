@@ -1,30 +1,78 @@
-# type: conference | journal   ·   note: authorship label
-- title: "Beyond Unit-Circle Eigenvalues: Invariant Bases for Stable State Space Dynamics"
+# type: preprint | conference | journal   ·   note: authorship label
+# image: key figure (optional)   ·   layout: side puts a tall or square figure on the left, otherwise it spans the column
+- title: "SEER: State-Estimated Event-Triggered Replanning for Frozen Robot Foundation Models"
+  key: seer
   authors: "**Jiaqian Zhu** et al."
+  note: "First author · Project lead"
+  type: preprint
+  venue: "Preprint, under review, 2026"
+  image: /assets/images/pubs/seer.jpg
+  summary: "Hierarchical robot systems query their planner at a fixed interval, yet 98.8% of those calls repeat the current subgoal. SEER is a training-free framework that lets a Kalman-filter estimate of the object states decide when frozen foundation models are queried, through an event trigger, an episodic memory and a conformally calibrated safety filter. It nearly doubles success on long-horizon and memory tasks, never enters a keep-out region added at runtime, and cuts planner calls by 5 to 11×."
+
+- title: "Between Contacts: Forecasting Demonstration Needs in Robot Imitation Learning"
+  key: demand
+  authors: "**Jiaqian Zhu** et al."
+  note: "First author · Project lead"
+  type: preprint
+  venue: "Preprint, under review, 2026"
+  image: /assets/images/pubs/demand.jpg
+  summary: "Most failed imitation rollouts end between contacts, not at them. DEMAND forecasts policy success from demonstration coverage at each contact event before any training, ranks capability far better than data size, and reaches the same targets with 53–54% fewer training rounds."
+  links:
+    - { name: arXiv, url: "https://arxiv.org/abs/2612.05635" }
+    - { name: PDF, url: "https://arxiv.org/pdf/2612.05635v1" }
+
+- title: "SPEC: Exact Structural Constraints Are Cheap, Specifying Them Is Not"
+  key: spec
+  authors: "**Jiaqian Zhu** et al."
+  note: "First author · Project lead"
+  type: preprint
+  venue: "Preprint, under review, 2026"
+  image: /assets/images/pubs/spec.jpg
+  summary: "Exact structure-preserving dynamics rest on a specification that a prediction loss cannot test. SPEC makes it computable from trajectory data and enforces an exact constraint only where the data support one, holding the selected law to 10⁻¹⁵ against 10⁻³ for a penalty."
+  # links:
+  #   - { name: arXiv, url: "https://arxiv.org/abs/XXXX.XXXXX" }
+
+- title: "Beyond Unit-Circle Eigenvalues: Invariant Bases for Stable State Space Dynamics"
+  key: kronecker-cayley
+  authors: "**Jiaqian Zhu**, Yang Zhang, Junhua Ding, Xiaowei Yu"
   note: "First author · Project lead"
   type: conference
   venue: "NeurIPS 2026"
+  image: /assets/images/pubs/kronecker-cayley.jpg
+  layout: side
+  summary: "Shows that the conserved quantities of a diagonal state space recurrence are nested, and that a unit-modulus spectrum secures only the outermost one. A Kronecker–Cayley transition builds the generator as a graph Laplacian and advances it with a Cayley transform, so conservation holds at every parameter value, keeping total mass near the float32 floor and linear momentum to about 2×10⁻⁶ where baselines drift by 0.5 to 8."
+  links:
+    - { name: arXiv, url: "https://arxiv.org/abs/2611.02174" }
 
 - title: "Lexical Perturbations Disrupt LLM Reasoning: An Empirical Study of Attention Diversion"
-  authors: "**Jiaqian Zhu** et al."
+  key: attention-diversion
+  authors: "**Jiaqian Zhu**, Yang Zhang, Junhua Ding, Xiaowei Yu"
   note: "First author · Project lead"
   type: conference
-  venue: "EMNLP 2026"
+  venue: "EMNLP 2026, Main Conference"
+  image: /assets/images/pubs/attention-diversion.jpg
+  summary: "Shows that character-level noise such as typos and character swaps sharply degrades LLM reasoning, especially on multi-step tasks. Traces the loss to Attention Diversion, where fragmented subword tokens draw disproportionate attention in middle and final layers, and shows that only restoring both attention and token content recovers much of the gap."
   links:
+    - { name: Paper, url: "https://aclanthology.org/2026.emnlp-main.720/" }
     - { name: arXiv, url: "https://arxiv.org/abs/2608.22140" }
+    - { name: Code, url: "https://github.com/Jiaqian-Janelle/Attention-Diversion" }
 
 - title: "Accelerating design of glass substrates by machine learning using small-to-medium datasets"
+  key: glass-substrates
   authors: "**Jiaqian Zhu** et al."
-  note: "First author"
+  note: "First author · Project lead"
   type: journal
   venue: "Ceramics International, 50(2), 3018–3025, 2024"
+  summary: "Predicts five key physical properties of alkali-free aluminosilicate glass substrates for high-performance displays from composition alone, using random forest, CART, and k-nearest-neighbor models trained on small-to-medium datasets as a faster alternative to trial-and-error design."
   links:
     - { name: Paper, url: "https://doi.org/10.1016/j.ceramint.2023.11.048" }
 
 - title: "Advancing the prediction of crystalline phases in glass-ceramics via machine learning"
+  key: glass-ceramics
   authors: "**Jiaqian Zhu** et al."
-  note: "First author"
+  note: "First author · Project lead"
   type: journal
   venue: "Journal of Non-Crystalline Solids, 646, 123251, 2024"
+  # summary: "One or two sentences on the problem and the main result."
   links:
     - { name: Paper, url: "https://doi.org/10.1016/j.jnoncrysol.2024.123251" }

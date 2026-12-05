@@ -1,0 +1,14 @@
+# ─────────────────────────────────────────────────────────────
+#  Awards strip under the bio on the homepage.
+#  stat = the headline number, title = the award, detail = one line.
+# ─────────────────────────────────────────────────────────────
+
+- icon: scholarship
+  stat: "Top 0.2%"
+  title: "National Scholarship"
+  detail: "Ministry of Education, 2024"
+
+- icon: trophy
+  stat: "Top 3"
+  title: "National First Prize"
+  detail: "National Collegiate Computer Design Competition, 2021. Team lead, Alpine Skiing VR"
