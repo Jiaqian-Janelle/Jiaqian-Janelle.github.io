@@ -75,25 +75,7 @@
     <a href="http://aideadlines.org/?sub=ML,CV,NLP,RO,SP,DM,AP,KR,HCI,IRSM,MISC" target="_blank" rel="noopener">Conference Deadlines ↗</a>
   </p>
 
-  {% if site.company %}
-  <div class="side-qr">
-    <a href="{{ site.company.url | relative_url }}"><img src="{{ '/assets/images/repere-qr.png' | relative_url }}" alt="QR code for the {{ site.company.name }} website" width="88" height="88"></a>
-    <p>Scan to visit<br><a href="{{ site.company.url | relative_url }}">{{ site.company.name }}</a></p>
-  </div>
-  {% endif %}
 
-  {% if site.visitor_map.embed != "" or jekyll.environment == "development" %}
-  <div class="side-visitors">
-    <p class="side-visitors-label">Visitors</p>
-    {% if site.visitor_map.embed != "" %}
-    {{ site.visitor_map.embed }}
-    {% else %}
-    <img src="{{ site.visitor_map.preview | relative_url }}" alt="Visitor map preview">
-    <p class="side-visitors-note">Sample data · local preview</p>
-    {% endif %}
-    <a class="side-visitors-link" href="{{ '/visitors/' | relative_url }}">Full map →</a>
-  </div>
-  {% endif %}
 
 
 </aside>

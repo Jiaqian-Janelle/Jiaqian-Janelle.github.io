@@ -5,7 +5,7 @@ title: Jiaqian Zhu (Janelle)
 tagline: Ph.D. Student, Computer Science
 # Company shown above the tagline in the sidebar.
 company:
-  name: Repère
+  name: Repère Robotics
   url: /repere/
 email: jiaqianzhu915@gmail.com
 
@@ -20,10 +20,10 @@ description: >-
 bio: |
   I'm Jiaqian (Janelle) Zhu, a Ph.D. student in Computer Science. **I start from what industry actually needs.** I identify and formulate the fundamental problem first, then develop solutions that balance cost, computational efficiency, memory, and safety. Rather than optimizing components in isolation, I pursue system-level optimization through the co-design of hardware, algorithms, and system architecture. My long-term vision is to build a new generation of intelligent robotic systems, redesigned from the hardware up, with intrinsic safety, reliability, adaptability, <span class="nowrap">low-latency</span> execution, energy efficiency, and the capacity for self-diagnosis and continuous improvement.
 
-  I view the world as a unified system of interacting dynamic variables, and I believe our task is to find optimal trajectories toward a goal under real-world constraints. I am the founder of [Repère](/repere/), a company built around this vision, and I am actively seeking co-founders who share this ambition. Beyond robotics and AI, I explore quantitative finance, quantum computing, and low-level chip design, and I am learning French, German, and Spanish.
+  I view the world as a unified system of interacting dynamic variables, and I believe our task is to find optimal trajectories toward a goal under real-world constraints. I am the founder of [Repère Robotics](/repere/), a company built around this vision, and I am actively seeking co-founders who share this ambition. Beyond robotics and AI, I explore quantitative finance, quantum computing, and low-level chip design, and I am learning French, German, and Spanish.
 # One-line call for co-founders and investors (shown on its own line).
 seeking: >-
-  Founding <a href="/repere/">Repère</a>, learning machines that know what they need.
+  Founding <a href="/repere/">Repère Robotics</a>, learning machines that know what they need.
 # Personal motto shown under the bio, in MIT red.
 motto: >-
   The world is a dynamical system governed by optimization. Stability is
