@@ -153,7 +153,7 @@ layout: default
           <div class="body">
             <h3><a href="{{ p.url | relative_url }}">{{ p.title }}</a></h3>
             {% if p.gist %}<p class="gist">{{ p.gist }}</p>{% endif %}
-            <div class="tags">{% for t in p.tags limit: 3 %}<span class="tag">{{ t }}</span>{% endfor %}</div>
+            <div class="tags">{% for t in p.tags limit: 3 %}<span class="tag">{{ t | replace: "-", " " }}</span>{% endfor %}</div>
           </div>
         </li>
         {% endfor %}
@@ -175,7 +175,7 @@ layout: default
           <div class="body">
             <h3><a href="{{ r.url | relative_url }}">{{ r.title }}</a></h3>
             {% if r.gist %}<p class="gist">{{ r.gist }}</p>{% endif %}
-            <div class="tags">{% for t in r.tags limit: 3 %}<span class="tag">{{ t }}</span>{% endfor %}</div>
+            <div class="tags">{% for t in r.tags limit: 3 %}<span class="tag">{{ t | replace: "-", " " }}</span>{% endfor %}</div>
           </div>
         </li>
         {% endfor %}
@@ -197,7 +197,7 @@ layout: default
           <div class="body">
             <h3><a href="{{ n.url | relative_url }}">{{ n.title }}</a></h3>
             {% if n.gist %}<p class="gist">{{ n.gist }}</p>{% endif %}
-            <div class="tags">{% for t in n.tags limit: 3 %}<span class="tag">{{ t }}</span>{% endfor %}</div>
+            <div class="tags">{% for t in n.tags limit: 3 %}<span class="tag">{{ t | replace: "-", " " }}</span>{% endfor %}</div>
           </div>
         </li>
         {% endfor %}
@@ -266,34 +266,18 @@ layout: default
         {% endfor %}
       </ul>
     </section>
-
-
-    <!-- VISITORS: paste the script URL from clustrmaps.com into _config.yml (visitor_map.src) -->
-    {% if site.visitor_map.src != "" or jekyll.environment == "development" %}
-    <section class="section" id="visitors">
-      <div class="section-head"><h2>Visitors</h2></div>
-      <div class="visitor-map">
-        {% if site.visitor_map.src != "" %}
-        <script type="text/javascript" id="clustrmaps" src="{{ site.visitor_map.src }}"></script>
-        {% elsif site.visitor_map.preview %}
-        <img src="{{ site.visitor_map.preview | relative_url }}" alt="Visitor map preview">
-        <p class="visitor-note">Preview with sample data. Live dots and counts appear once the ClustrMaps widget is connected.</p>
-        {% endif %}
-      </div>
-    </section>
-    {% endif %}
   </main>
 </div>
 
 <style>
   /* Publications: conference / journal groups + authorship label */
   #publications .pub-group{
-    margin:1.6rem 0 .7rem;font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;
+    margin:1.6rem 0 .7rem;font-size:13px;text-transform:uppercase;letter-spacing:.12em;
     color:var(--ink-faint);font-weight:700;
   }
   #publications .pub-group:first-of-type{margin-top:.2rem}
   #publications .pub-note{
-    display:inline-block;font-size:.8rem;color:var(--ink-soft);
+    display:inline-block;font-size:15px;color:var(--ink-soft);
     border:1px solid var(--rule);border-radius:2px;padding:0 6px;margin-left:6px;vertical-align:1px;
   }
   #publications .venue{ font-weight:700; letter-spacing:.02em; }

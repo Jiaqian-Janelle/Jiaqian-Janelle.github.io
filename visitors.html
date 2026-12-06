@@ -1,0 +1,19 @@
+---
+layout: default
+title: Visitors
+permalink: /visitors/
+---
+<div class="wrap" style="max-width:820px">
+  <article class="article" style="padding-left:0;padding-right:0">
+    <a class="back" href="{{ '/' | relative_url }}">← Home</a>
+    <header class="article-head"><h1>Visitors</h1></header>
+    <div class="visitors-map">
+      {% if site.visitor_map.embed != "" %}
+      {{ site.visitor_map.embed }}
+      {% elsif jekyll.environment == "development" %}
+      <img src="{{ site.visitor_map.preview | relative_url }}" alt="Visitor map preview">
+      <p class="visitors-note">Sample data · local preview</p>
+      {% endif %}
+    </div>
+  </article>
+</div>

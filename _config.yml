@@ -94,8 +94,9 @@ exclude:
   - Gemfile.lock
   - README.md
   - vendor
-# Visitor map. Sign up at clustrmaps.com and paste the script URL it gives you into src.
-# Leave src empty to hide the section on the live site. The sample map shows only in local preview.
+# Visitor map. Paste the full embed code from ClustrMaps, MapMyVisitors or RevolverMaps
+# under "embed:" (keep the two-space indent). Leave it empty to hide the visitor map on the live site.
+# The sample map below shows only in local preview.
 visitor_map:
-  src: ""
+  embed: '<script type="text/javascript" id="mmvst_globe" src="//mapmyvisitors.com/globe.js?d=qBDuQizEPLI8PrcZG1J-2x4F454g3gnAZeVIYRhmmRU"></script>'
   preview: /assets/images/visitor_map_preview.svg
