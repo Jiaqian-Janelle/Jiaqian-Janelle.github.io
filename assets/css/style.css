@@ -666,6 +666,9 @@ h3, .pub h3 { text-wrap: pretty; }
 .bio p + p { margin-top: .9rem; }
 .bio p { hyphens: auto; -webkit-hyphens: auto; }
 .nowrap { white-space: nowrap; }
+.sidebar .role-founder { margin: 0 0 .15rem; font-style: normal; font-weight: 700; color: var(--ink); }
+.sidebar .role-founder a { color: var(--mit-red); border: none; }
+.bio a, .seeking-text a { color: var(--mit-red); border: none; font-weight: 700; }
 
 /* Research */
 .research p { text-align: justify; hyphens: auto; margin: 0 0 1rem; }
