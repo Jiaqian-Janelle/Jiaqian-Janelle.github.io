@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creations · Jiaqian Zhu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Fredoka:wght@500;600;700&family=Syne:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  an artist's house of rooms: playful, confident, each room in its own visual language
+   IDEA   an exhibition with several rooms; the hallway is a hand-set title page, each module a room you walk into
+   PICTURE every room carries a live picture: a painted cartoon landscape, a generative study, a wall of visitors' works
+   COLOUR paper hallway; sky blue and meadow for Animation; shocking pink and ultramarine for Generative; ink and lime for Interaction
+   TYPE   Fraunces for the hallway, Fredoka for the cartoon room, Syne for the generative room, Instrument Sans for text
+   LAYOUT hallway with a room index; each room full-width, title on one side and its picture on the other, alternating; phone stacks */
+:root{color-scheme:light;--paper:#F6F1E7;--ink:#17140F;--soft:#5d574c;--sky:#8EC5F2;--meadow:#7DBE5A;--p:#FF1F8F;--b:#1F2BFF;--l:#D6FF00;--k:#0A0A0A}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hall{padding:28px 0 56px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.top a{text-decoration:none;font-size:15px;color:var(--soft);min-height:44px;display:inline-flex;align-items:center}
+.top a:hover{color:var(--ink)}
+.sig{font:italic 600 18px Fraunces,serif}
+.title{font:400 clamp(72px,15vw,220px)/.82 Fraunces,serif;letter-spacing:-.045em;margin:40px 0 0}
+.title i{font-style:italic;font-weight:600}
+.title span{display:inline-block;transform:rotate(-4deg);transform-origin:left;color:var(--p)}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:end;margin-top:28px}
+.intro p{margin:0;font:italic 400 clamp(20px,2vw,26px)/1.4 Fraunces,serif;max-width:30ch}
+.rooms{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.rooms a{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:14px;align-items:center;text-decoration:none;border-top:1.5px solid var(--ink);padding:12px 0;min-height:56px}
+.rooms li:last-child a{border-bottom:1.5px solid var(--ink)}
+.rooms em{font:italic 600 22px Fraunces,serif;color:var(--soft)}
+.rooms b{font:600 22px Fraunces,serif}
+.rooms span{font-size:14px;color:var(--soft);white-space:nowrap}
+.rooms a:hover b,.rooms a:focus-visible b{color:var(--p)}
+.rooms a:focus-visible{outline:2px solid var(--p);outline-offset:4px}
+@media(max-width:820px){.intro{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="hall"><div class="wrap">
+  <div class="top"><a href="https://jiaqian-janelle.github.io/">← Jiaqian Zhu</a><span class="sig">a house of small worlds</span></div>
+  <h1 class="title">Cre<i>a</i>tions<span>.</span></h1>
+  <div class="intro">
+    <p>Worlds that move by real physics, painted in borrowed and invented styles. Each room is a different way of making.</p>
+    <ul class="rooms" aria-label="Rooms">
+      <li><a href="#animation"><em>i.</em><b>Animation</b><span>Ten Winds</span></a></li>
+      <li><a href="#generative"><em>ii.</em><b>Generative</b><span>Latent Salon</span></a></li>
+      <li><a href="#interaction"><em>iii.</em><b>Interaction</b><span>The Studio</span></a></li>
+    </ul>
+  </div>
+</div></header>
+
+<style>
+.room{padding:clamp(48px,7vw,104px) 0;position:relative;overflow:hidden}
+.rg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px 56px;align-items:center}
+.rg.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.rg.flip .txt{order:2}
+.kind{display:inline-block;font-size:14px;font-weight:600;padding:5px 12px;border-radius:999px;margin-bottom:16px}
+.room h2{margin:0 0 14px}
+.room p.d{margin:0 0 24px;font-size:18px;max-width:40ch}
+.go{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 24px;border-radius:999px;text-decoration:none;font-weight:600}
+.pic{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden}
+.pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 26px;padding:0;list-style:none;font-size:15px}
+@media(max-width:860px){.rg,.rg.flip{grid-template-columns:minmax(0,1fr)}.rg.flip .txt{order:0}}
+</style>
+
+<style>
+#animation{background:linear-gradient(#BFE2FA,#E8F4FB 70%);color:#1E3A24}
+#animation h2{font:700 clamp(48px,7vw,96px)/.92 Fredoka,sans-serif;letter-spacing:-.02em;color:#1E3A24}
+#animation .kind{background:#1E3A24;color:#F6F1E7}
+#animation .go{background:#FFCF4A;color:#1E3A24;box-shadow:0 4px 0 #1E3A24}
+#animation .go:hover{transform:translateY(2px);box-shadow:0 2px 0 #1E3A24}
+#animation .go:focus-visible{outline:3px solid #1E3A24;outline-offset:3px}
+#animation .pic{border:3px solid #1E3A24;box-shadow:10px 10px 0 #1E3A24}
+.cloud{animation:drift 26s linear infinite}
+.cloud.c2{animation-duration:38s;animation-delay:-12s}
+@keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(980px)}}
+.blade{transform-box:fill-box;transform-origin:50% 100%;animation:sway 2.6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(10deg)}}
+.sheet{transform-box:fill-box;transform-origin:50% 0;animation:flap 1.9s ease-in-out infinite}
+.sheet.s2{animation-duration:1.5s;animation-delay:-.4s}
+@keyframes flap{0%,100%{transform:skewX(-6deg) scaleX(.97)}50%{transform:skewX(9deg) scaleX(1.03)}}
+.crown{transform-box:fill-box;transform-origin:50% 100%;animation:sway2 4s ease-in-out infinite}
+@keyframes sway2{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(2.5deg)}}
+</style>
+<section class="room" id="animation"><div class="wrap rg">
+  <div class="txt">
+    <span class="kind">Room i · Animation</span>
+    <h2>Ten Winds</h2>
+    <p class="d">Ten painted landscapes, from a rainy lily pond to a storm over the wheat. Each one is moved by its own piece of real physics, and all of them answer to one wind. You hold the wind.</p>
+    <ul class="facts"><li>Ten scenes, ten kinds of physics</li><li>Waves, cloth, flight, smoke, fireflies</li><li>Four painted styles</li></ul>
+    <a class="go" href="painted-wind/index.html">Step into the wind →</a>
+  </div>
+  <div class="pic" aria-label="Painted cartoon hillside with a tree, grass and laundry blowing in the wind" role="img">
+    <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C8FDB"/><stop offset=".75" stop-color="#CFE7F7"/></linearGradient></defs>
+      <rect width="800" height="600" fill="url(#sk)"/>
+      <circle cx="640" cy="120" r="56" fill="#FFF3C9"/>
+      <g class="cloud" fill="#fff"><ellipse cx="120" cy="110" rx="70" ry="30"/><ellipse cx="170" cy="92" rx="52" ry="34"/><ellipse cx="80" cy="98" rx="42" ry="26"/></g>
+      <g class="cloud c2" fill="#fff"><ellipse cx="-80" cy="190" rx="60" ry="24"/><ellipse cx="-36" cy="176" rx="44" ry="28"/></g>
+      <path d="M0 380 Q200 320 420 360 T800 330 V600 H0Z" fill="#9ED06F"/>
+      <path d="M0 430 Q260 380 520 420 T800 410 V600 H0Z" fill="#7DBE5A"/>
+      <g stroke="#1E3A24" stroke-width="4" stroke-linejoin="round">
+        <rect x="186" y="300" width="22" height="120" rx="8" fill="#7A5236"/>
+        <g class="crown"><circle cx="196" cy="270" r="64" fill="#4E9C44"/><circle cx="150" cy="300" r="44" fill="#5DAE4E"/><circle cx="246" cy="296" r="46" fill="#5DAE4E"/><circle cx="210" cy="226" r="40" fill="#6FBF58"/></g>
+        <rect x="470" y="250" width="10" height="170" fill="#7A5236"/><rect x="700" y="244" width="10" height="170" fill="#7A5236"/>
+      </g>
+      <path d="M475 262 Q590 276 705 256" fill="none" stroke="#1E3A24" stroke-width="3"/>
+      <path class="sheet" d="M512 268 L604 274 L600 368 Q556 378 514 362 Z" fill="#fff" stroke="#1E3A24" stroke-width="4" stroke-linejoin="round"/>
+      <path class="sheet s2" d="M626 272 L680 266 L682 322 Q654 330 628 320 Z" fill="#FFCF4A" stroke="#1E3A24" stroke-width="4" stroke-linejoin="round"/>
+      <g id="grass" fill="#3F8A33"></g>
+    </svg>
+  </div>
+</div></section>
+
+<style>
+#generative{background:var(--p);color:var(--k)}
+#generative h2{font:800 clamp(48px,7vw,100px)/.9 Syne,sans-serif;letter-spacing:-.045em}
+#generative h2 span{color:var(--w,#fff);-webkit-text-stroke:2px var(--k)}
+#generative .kind{background:var(--k);color:var(--l)}
+#generative .go{background:var(--k);color:#fff}
+#generative .go:hover{background:var(--b)}
+#generative .go:focus-visible{outline:3px solid var(--l);outline-offset:3px}
+#generative .pic{aspect-ratio:1;border-radius:0;background:var(--k);padding:14px;transform:rotate(-1.5deg);max-width:560px;justify-self:center;width:100%}
+#generative .pic .in{position:relative;width:100%;height:100%;background:#fff}
+#generative .cap{position:absolute;left:14px;right:14px;bottom:-46px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+.regen{all:unset;cursor:pointer;background:var(--l);color:var(--k);font-weight:600;font-size:14px;padding:8px 14px;border-radius:999px;border:2px solid var(--k)}
+.regen:focus-visible{outline:3px solid var(--b)}
+</style>
+<section class="room" id="generative"><div class="wrap rg flip">
+  <div class="txt">
+    <span class="kind">Room ii · Generative</span>
+    <h2>Latent <span>Salon</span></h2>
+    <p class="d">Exhibition 01, <i>Shocking</i>: studies drawn by code in the manner of a century of movements, from Suprematism to Memphis, then cut into garments and objects.</p>
+    <ul class="facts"><li>Eight movement algorithms</li><li>One shocking palette</li><li>Art, fashion and design</li></ul>
+    <a class="go" href="latent-salon/index.html">Enter the salon →</a>
+  </div>
+  <figure style="margin:0 0 46px;justify-self:center;width:100%;max-width:560px;position:relative">
+    <div class="pic"><div class="in" id="study" role="img" aria-label="A generated study in the shocking palette"></div></div>
+    <figcaption class="cap"><span id="studyCap">Study</span><button class="regen" type="button" id="regen">Draw another</button></figcaption>
+  </figure>
+</div></section>
+
+<style>
+#interaction{background:var(--k);color:#fff}
+#interaction h2{font:600 clamp(44px,6vw,84px)/.95 Fraunces,serif;letter-spacing:-.03em}
+#interaction h2 i{color:var(--l)}
+#interaction .kind{background:var(--l);color:var(--k)}
+#interaction .note{display:inline-flex;min-height:50px;align-items:center;padding:0 22px;border-radius:999px;border:1.5px dashed #888;color:#ddd;font-size:15px}
+.wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.wall div{aspect-ratio:1;background:#fff}
+.wall div svg{width:100%;height:100%;display:block}
+.wall div:nth-child(3n){transform:rotate(1.5deg)}.wall div:nth-child(4n+1){transform:rotate(-1.2deg)}
+@media(max-width:520px){.wall{grid-template-columns:repeat(3,minmax(0,1fr))}.wall div:nth-child(n+10){display:none}}
+</style>
+<section class="room" id="interaction"><div class="wrap rg">
+  <div class="txt">
+    <span class="kind">Room iii · Interaction</span>
+    <h2>The Studio: <i>you</i> are the artist</h2>
+    <p class="d">Visitors set an intention, make a work and reflect on it. Every choice is part of a study of how different people create with machines.</p>
+    <ul class="facts"><li>Intention, making, reflection</li><li>A public wall of works</li><li>Consent first</li></ul>
+    <span class="note">Pilot study · by invitation</span>
+  </div>
+  <div class="wall" id="wall" aria-label="Example works on the studio wall" role="img"></div>
+</div></section>
+
+<style>
+footer{padding:40px 0 48px;text-align:center}
+footer p{margin:0;font:italic 400 20px Fraunces,serif}
+footer a{font-size:15px;color:var(--soft)}
+</style>
+<footer><div class="wrap"><p>More rooms are being built.</p><a href="https://jiaqian-janelle.github.io/">Back to Jiaqian Zhu</a></div></footer>
+
+<script>
+{
+/* cartoon grass */
+let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+let g='';for(let i=0;i<140;i++){const x=Math.round(r()*800),y=Math.round(440+r()*150),h=Math.round(18+r()*26),w=4+r()*3,d=(-r()*1.6).toFixed(2);g+=`<path class="blade" style="animation-delay:${d}s" d="M${x} ${y} Q${x+2} ${y-h*0.6} ${(x+w*1.4).toFixed(1)} ${y-h} Q${x+w} ${y-h*0.5} ${(x+w).toFixed(1)} ${y} Z" fill="${['#3F8A33','#56A443','#2F7A2A'][i%3]}"/>`}
+document.getElementById('grass').innerHTML=g;
+/* generative studies */
+const C={p:'#FF1F8F',b:'#1F2BFF',l:'#D6FF00',k:'#0A0A0A',w:'#FFFFFF'};
+const mk=n=>{let q=(n*7919+13)%2147483647||1;return()=>(q=q*16807%2147483647)/2147483647};
+const pick=(R,a)=>a[Math.floor(R()*a.length)];const f=n=>n.toFixed(1);
+const G={
+op(R){const x1=45+R()*10,y1=45+R()*10,x2=x1+(R()-.5)*16,y2=y1+(R()-.5)*16;let o=`<rect width="100" height="100" fill="${C.k}"/>`;for(let i=16;i>0;i--)o+=`<circle cx="${f(x1)}" cy="${f(y1)}" r="${i*4.6}" fill="${i%2?C.p:C.k}"/>`;for(let i=1;i<18;i++)o+=`<circle cx="${f(x2)}" cy="${f(y2)}" r="${f(i*4.2)}" fill="none" stroke="${C.b}" stroke-width="1.5"/>`;return o},
+supre(R){let o=`<rect width="100" height="100" fill="${C.w}"/>`;for(let i=0;i<6;i++){const w=8+R()*46,h=3+R()*14,x=8+R()*52,y=8+R()*76,a=-45+R()*90;o+=`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${pick(R,[C.k,C.p,C.b,C.l,C.k])}" transform="rotate(${f(a)} ${f(x+w/2)} ${f(y+h/2)})"/>`}return o+`<circle cx="${f(20+R()*60)}" cy="${f(20+R()*60)}" r="${f(5+R()*12)}" fill="${pick(R,[C.p,C.b,C.k])}"/>`},
+destijl(R){let o=`<rect width="100" height="100" fill="${C.k}"/>`;const sp=(x,y,w,h,d)=>{if(d===0||w<22||h<22||(d<3&&R()<.25)){o+=`<rect x="${f(x+1.2)}" y="${f(y+1.2)}" width="${f(w-2.4)}" height="${f(h-2.4)}" fill="${R()<.38?pick(R,[C.p,C.b,C.l]):C.w}"/>`;return}const t=.3+R()*.4;if(w>h){sp(x,y,w*t,h,d-1);sp(x+w*t,y,w*(1-t),h,d-1)}else{sp(x,y,w,h*t,d-1);sp(x,y+h*t,w,h*(1-t),d-1)}};sp(0,0,100,100,4);return o},
+pop(R){const cx=R()*100,cy=R()*100;let o=`<rect width="100" height="100" fill="${C.l}"/>`;for(let y=3;y<100;y+=6)for(let x=3+(y%12?3:0);x<100;x+=6){const rr=2.7*(1-Math.hypot(x-cx,y-cy)/120);if(rr>.3)o+=`<circle cx="${x}" cy="${y}" r="${f(rr)}" fill="${C.p}"/>`}const bx=30+R()*40,by=30+R()*40;let pts=[];for(let i=0;i<20;i++){const a=i/20*Math.PI*2,Rr=i%2?13:24;pts.push(`${f(bx+Math.cos(a)*Rr)},${f(by+Math.sin(a)*Rr)}`)}return o+`<polygon points="${pts.join(' ')}" fill="${C.b}" stroke="${C.k}" stroke-width="2"/>`},
+memphis(R){let o=`<rect width="100" height="100" fill="${C.p}"/>`;for(let i=0;i<26;i++){const x=R()*100,y=R()*100;o+=`<rect x="${f(x)}" y="${f(y)}" width="${f(2+R()*4)}" height="${f(1+R()*2)}" fill="${pick(R,[C.k,C.l,C.b,C.w])}" transform="rotate(${f(R()*180)} ${f(x)} ${f(y)})"/>`}for(let j=0;j<3;j++){const y=15+R()*70,x0=R()*30;let d=`M${f(x0)} ${f(y)}`;for(let k=1;k<9;k++)d+=` L${f(x0+k*7)} ${f(y+(k%2?-5:5))}`;o+=`<path d="${d}" fill="none" stroke="${C.k}" stroke-width="2.4" stroke-linejoin="round"/>`}return o+`<circle cx="${f(15+R()*70)}" cy="${f(15+R()*70)}" r="${f(8+R()*8)}" fill="${C.l}" stroke="${C.k}" stroke-width="2"/>`},
+field(R){const h1=30+R()*20;return `<rect width="100" height="100" fill="${C.k}"/><rect x="9" y="8" width="82" height="${f(h1)}" fill="${C.p}"/><rect x="9" y="${f(12+h1)}" width="82" height="3" fill="${C.l}"/><rect x="9" y="${f(19+h1)}" width="82" height="${f(73-h1)}" fill="${C.b}"/>`}
+};
+const NAME={op:'Op Art',supre:'Suprematism',destijl:'De Stijl',pop:'Pop Art',memphis:'Memphis',field:'Colour Field'};
+const keys=Object.keys(G);
+const svg=(k,n)=>`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;display:block" aria-hidden="true">${G[k](mk(n))}</svg>`;
+let n=408;const draw=()=>{const k=keys[n%keys.length];document.getElementById('study').innerHTML=svg(k,n);document.getElementById('studyCap').textContent='Study no. '+String(n).padStart(4,'0')+', after '+NAME[k]};
+draw();document.getElementById('regen').addEventListener('click',()=>{n++;draw()});
+/* studio wall: sample works */
+document.getElementById('wall').innerHTML=Array.from({length:12},(_,i)=>`<div style="position:relative">${svg(keys[(i*5+2)%keys.length],700+i*13)}</div>`).join('');
+}
+</script>
+</body>
+</html>
