@@ -29,7 +29,7 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:16p
 .read dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:14px}
 .read dt{color:var(--soft)}.read dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .read p{margin:8px 0 0;font-size:12.5px;color:var(--soft);border-top:1px solid var(--line);padding-top:8px}
-.bar{left:50%;bottom:max(2vh,10px);transform:translateX(-50%);width:min(1040px,calc(100vw - 20px));padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px 22px;align-items:center}
+.bar{left:50%;bottom:max(2vh,10px);transform:translateX(-50%);width:min(1240px,calc(100vw - 20px));padding:12px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px 20px;align-items:center}
 .ctl{display:grid;gap:2px}
 .ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--soft)}
 .ctl label b{color:var(--ink);font-weight:600;white-space:nowrap}
@@ -39,27 +39,28 @@ input[type=range]{width:100%;accent-color:var(--ink);height:28px;margin:0}
 .act.p{background:var(--red);color:#fff;border-color:var(--red)}
 .act:hover{filter:brightness(.94)}.act:focus-visible{outline:2.5px solid var(--red);outline-offset:2px}
 .fail{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;z-index:3}
-@media(max-width:980px){.read{display:none}}
-@media(max-width:760px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.acts{grid-column:1/-1}.head p{font-size:14px}}
+@media(max-width:1100px){.read{display:none}.bar{grid-template-columns:repeat(3,minmax(0,1fr))}.acts{grid-column:1/-1}}
+@media(max-width:760px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px}.head p{font-size:14px}.act{min-height:40px;padding:0 12px}}
 @media(max-height:520px){.head p{display:none}}
 </style>
 </head>
 <body>
-<canvas id="scene" aria-label="A bay drawn as a woodblock print. Waves computed from the shallow-water equations roll in, break and run up the beach while three boats float on them."></canvas>
+<canvas id="scene" aria-label="A bay drawn as a woodblock print. Waves computed from the shallow-water equations roll in, break and run up the beach. Boats and cargo float on them, and people in wind-blown robes walk the sand."></canvas>
 <div id="grain" aria-hidden="true"></div>
 <header class="card head"><span class="seal" aria-hidden="true">波</span>
   <a class="back" href="../index.html">← Creations</a>
   <h1>The real sea</h1>
-  <p>Nothing here is animated by hand. The water is solved live from the equations used for tsunami forecasts, in metres and seconds. Tap the water to drop a splash.</p>
+  <p>Nothing here is animated by hand. The sea, the boats, the cargo and every robe are solved live from physical equations, in metres and seconds. Tap the water to drop a splash.</p>
 </header>
 <aside class="card read" aria-live="off"><h2>Live readings</h2>
   <dl><dt>Depth offshore</dt><dd id="rDepth">–</dd><dt>Wave speed √(g·h)</dt><dd id="rSpeed">–</dd><dt>Wavelength</dt><dd id="rLen">–</dd><dt>Tallest crest now</dt><dd id="rCrest">–</dd><dt>Fastest water</dt><dd id="rFast">–</dd></dl>
-  <p>Shallow-water equations on a 160 × 128 grid (0.5 m cells), g = 9.81 m/s². Boats are rigid bodies held up by Archimedes' principle.</p>
+  <p>Shallow-water equations on a 160 × 128 grid (0.5 m cells), g = 9.81 m/s². Boats and cargo are rigid bodies held up by Archimedes' principle. Robes, sleeves and banners are cloth pushed by real wind pressure.</p>
 </aside>
 <div class="card bar" role="group" aria-label="Sea controls">
   <div class="ctl"><label for="hgt">Wave height offshore <b id="hgtOut">0.7 m</b></label><input id="hgt" type="range" min="0" max="1.6" step="0.1" value="0.7"></div>
   <div class="ctl"><label for="per">Wave period <b id="perOut">7 s</b></label><input id="per" type="range" min="4" max="12" step="0.5" value="7"></div>
-  <div class="acts"><button class="act p" id="tsu" type="button">Tsunami</button><button class="act" id="reset" type="button">Reset boats</button><button class="act" id="pause" type="button">Pause</button></div>
+  <div class="ctl"><label for="wnd">Wind <b id="wndOut">4 m/s</b></label><input id="wnd" type="range" min="0" max="16" step="1" value="4"></div>
+  <div class="acts"><button class="act p" id="tsu" type="button">Tsunami</button><button class="act" id="drop" type="button">Drop cargo</button><button class="act" id="reset" type="button">Reset</button><button class="act" id="pause" type="button">Pause</button></div>
 </div>
 <div class="fail" id="fail"><p>This view cannot run 3D graphics (WebGL). Try another browser or device.</p></div>
 
@@ -120,12 +121,9 @@ function stepBoat(o,dt){F.set(0,-MASS*G,0);T.set(0,0,0);
       f.y+=G*AREA*sub-c*1.6*vp.y;f.x-=c*rx;f.z-=c*rz}}                          /* Archimedes + water drag */
     if(y<gy){const pen=gy-y;f.y+=MASS*(22*pen-2.2*vp.y);f.x-=MASS*.5*vp.x;f.z-=MASS*.5*vp.z}   /* sea bed */
     F.add(f);T.add(tq.copy(r).cross(f))}
-  o.v.addScaledVector(F,dt/MASS);o.p.addScaledVector(o.v,dt);
-  qi.copy(o.q).invert();tq.copy(T).applyQuaternion(qi);wb.copy(o.w).applyQuaternion(qi);
-  const ix=1/INV.x,iy=1/INV.y,iz=1/INV.z;
-  const ax=(tq.x-(iz-iy)*wb.y*wb.z)*INV.x,ay=(tq.y-(ix-iz)*wb.z*wb.x)*INV.y,az=(tq.z-(iy-ix)*wb.x*wb.y)*INV.z;   /* Euler's equations */
-  wb.x+=ax*dt;wb.y+=ay*dt;wb.z+=az*dt;wb.multiplyScalar(1-.5*dt);o.w.copy(wb).applyQuaternion(o.q);
-  const an=o.w.length();if(an>1e-6){dq.setFromAxisAngle(r.copy(o.w).divideScalar(an),an*dt);o.q.premultiply(dq).normalize()}}
+  /* wind on the sail: 1/2 · air density · Cd · area · (relative wind along the sail's normal)² */
+  r.set(.2,1.6,0).applyQuaternion(o.q);tq.set(1,0,0).applyQuaternion(o.q);windAt(o.p.x,o.p.z,simT,wv);vp.copy(o.w).cross(r).add(o.v);const dn=(wv.x-vp.x)*tq.x+(wv.y-vp.y)*tq.y+(wv.z-vp.z)*tq.z;f.copy(tq).multiplyScalar(.5*.0012*1.2*2*Math.abs(dn)*dn);F.add(f);T.add(tq.copy(r).cross(f));
+  integrate(o,MASS,INV,dt)}
 const START=[[-14,-33,.5],[1,-27,-.4],[-24,-21,1.1]];
 const resetBoats=()=>boats.forEach((o,i)=>{const s=START[i];o.p.set(s[0],.1,s[1]);o.v.set(0,0,0);o.w.set(0,0,0);o.q.setFromAxisAngle(new THREE.Vector3(0,1,0),s[2])});
 
@@ -185,7 +183,109 @@ const spray=new THREE.Points(sgeo,new THREE.PointsMaterial({size:.3,map:dot,colo
    const mast=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,2.5,5),flat(INK));mast.position.set(.2,BH-KEEL+1.1,0);g.add(mast);
    const sail=new THREE.Mesh(new THREE.PlaneGeometry(1.25,1.6),flat(0xF6F1E1,{side:THREE.DoubleSide}));sail.position.set(.2,BH-KEEL+1.35,0);sail.rotation.y=PI/2;g.add(sail);
    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(sail.geometry),new THREE.LineBasicMaterial({color:INK}));sail.add(edge);
+   {const bd=key(new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,.5,8),flat([0x2C4A7C,0x4E7A5E,0x7A4A6E][n])),1.08);bd.position.set(-.95,BH-KEEL+.2,0);const hd=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),flat(0xEBC9A4));hd.position.set(-.95,BH-KEEL+.56,0);const ht=key(new THREE.Mesh(new THREE.ConeGeometry(.3,.16,16),flat(0xD9B36A)),1.06);ht.position.set(-.95,BH-KEEL+.7,0);g.add(bd,hd,ht)}
    world.add(g);boats.push({p:new THREE.Vector3(),v:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion(),g})}resetBoats()}
+
+
+/* ================= wind, shared by cloth, sails and banners ================= */
+let windS=4;const WDIR=new THREE.Vector3(.6,0,.8),wv=new THREE.Vector3();
+const windAt=(x,z,t,out)=>out.copy(WDIR).multiplyScalar(windS*(1+.3*Math.sin(.35*(x*.6+z*.8)-t*1.7)+.15*Math.sin(t*3.1+x*.9)));
+
+/* ================= cloth: particles, distance constraints, real wind pressure =================
+   wind force per square metre = 1/2 · air density · Cd · (relative wind along the normal)²; cloth weighs 0.3 kg/m² */
+{const l=new THREE.DirectionalLight(0xffffff,.55);l.position.set(-.4,1,.5);world.add(l);world.add(new THREE.AmbientLight(0xffffff,.62))}
+const grad=new THREE.DataTexture(new Uint8Array([150,205,255]),3,1,THREE.LuminanceFormat);grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
+const pattern=(bg,fg,kind)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,64,64);x.fillStyle=fg;
+  if(kind==='dots')[[16,16],[48,48]].forEach(q=>{x.beginPath();x.arc(q[0],q[1],7,0,7);x.fill()});
+  if(kind==='stripes'){x.fillRect(8,0,10,64);x.fillRect(40,0,10,64)}
+  if(kind==='check'){x.fillRect(0,0,32,32);x.fillRect(32,32,32,32)}
+  if(kind==='band'){x.fillRect(0,6,64,12);x.fillRect(0,44,64,5)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+const KW=.5*1.2*1.2/.3,cloths=[],cv=new THREE.Vector3();
+function Cloth(o){const nx=o.nx,ny=o.ny,n=nx*ny,wrap=!!o.wrap,cols=nx+(wrap?1:0),P=new Float32Array(n*3),Q=new Float32Array(n*3),pin=new Uint8Array(n),C=[];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;o.p0(i,j,cv);P[k*3]=Q[k*3]=cv.x;P[k*3+1]=Q[k*3+1]=cv.y;P[k*3+2]=Q[k*3+2]=cv.z;pin[k]=o.pinned(i,j)?1:0}
+  const add=(a,c)=>C.push(a,c,Math.hypot(P[a*3]-P[c*3],P[a*3+1]-P[c*3+1],P[a*3+2]-P[c*3+2]));
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,ir=i<nx-1?i+1:(wrap?0:-1);if(ir>=0)add(k,j*nx+ir);if(j<ny-1){add(k,k+nx);if(ir>=0){add(k,(j+1)*nx+ir);add(j*nx+ir,k+nx)}}}
+  const geo=new THREE.BufferGeometry(),pos=new Float32Array(cols*ny*3),uv=new Float32Array(cols*ny*2),idx=[];
+  for(let j=0;j<ny;j++)for(let i=0;i<cols;i++){const q=j*cols+i;uv[q*2]=i/(cols-1)*o.uv[0];uv[q*2+1]=j/(ny-1)*o.uv[1];if(i<cols-1&&j<ny-1)idx.push(q,q+cols,q+1,q+1,q+cols,q+cols+1)}
+  geo.setIndex(idx);geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(cols*ny*3),3));
+  const mesh=new THREE.Mesh(geo,new THREE.MeshToonMaterial({map:o.map,gradientMap:grad,side:THREE.DoubleSide}));mesh.frustumCulled=false;world.add(mesh);
+  const nr=geo.attributes.normal.array;
+  const me={step(dt,t){const cs=o.colliders?o.colliders():[];
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,a=k*3;
+        if(pin[k]){o.anchor(i,j,cv);P[a]=Q[a]=cv.x;P[a+1]=Q[a+1]=cv.y;P[a+2]=Q[a+2]=cv.z;continue}
+        const vx=P[a]-Q[a],vy=P[a+1]-Q[a+1],vz=P[a+2]-Q[a+2],q=(j*cols+i)*3,nx2=nr[q],ny2=nr[q+1],nz2=nr[q+2];
+        windAt(P[a],P[a+2],t,wv);const dn=(wv.x-vx/dt)*nx2+(-vy/dt)*ny2+(wv.z-vz/dt)*nz2,ac=cl(KW*Math.abs(dn)*dn,-70,70)*dt*dt;
+        Q[a]=P[a];Q[a+1]=P[a+1];Q[a+2]=P[a+2];P[a]+=vx*.99+nx2*ac;P[a+1]+=vy*.99+ny2*ac-G*dt*dt;P[a+2]+=vz*.99+nz2*ac}
+      for(let it=0;it<8;it++){for(let c=0;c<C.length;c+=3){const a=C[c],b2=C[c+1],pa=pin[a],pb=pin[b2];if(pa&&pb)continue;const A=a*3,Bq=b2*3,dx=P[Bq]-P[A],dy=P[Bq+1]-P[A+1],dz=P[Bq+2]-P[A+2],d=Math.hypot(dx,dy,dz)||1e-6,f=(d-C[c+2])/d,wa=pa?0:(pb?1:.5),wb2=pb?0:(pa?1:.5);
+          P[A]+=dx*f*wa;P[A+1]+=dy*f*wa;P[A+2]+=dz*f*wa;P[Bq]-=dx*f*wb2;P[Bq+1]-=dy*f*wb2;P[Bq+2]-=dz*f*wb2}
+        for(let k=0;k<n;k++){if(pin[k])continue;const a=k*3;for(const c of cs){if(P[a+1]<c.y0||P[a+1]>c.y1)continue;const dx=P[a]-c.x,dz=P[a+2]-c.z,d=Math.hypot(dx,dz);if(d<c.r){const q=c.r/(d||1e-6);P[a]=c.x+dx*q;P[a+2]=c.z+dz*q}}
+          const gy=B(P[a],P[a+2])+.03;if(P[a+1]<gy)P[a+1]=gy}}},
+    sync(){for(let j=0;j<ny;j++)for(let i=0;i<cols;i++){const k=(j*nx+(i%nx))*3,q=(j*cols+i)*3;pos[q]=P[k];pos[q+1]=P[k+1];pos[q+2]=P[k+2]}geo.attributes.position.needsUpdate=true;geo.computeVertexNormals()}};
+  me.sync();cloths.push(me);return me}
+
+/* ================= people: they stroll the beach, and run from water at their feet; their robes are cloth ================= */
+const figs=[],SKIN=0xEBC9A4,DOWN=new THREE.Vector3(0,-1,0);
+const L2W=(f,lx,ly,lz,out)=>{const c=Math.cos(f.yaw),s2=Math.sin(f.yaw);return out.set(f.x+lx*c+lz*s2,f.gy+ly,f.z-lx*s2+lz*c)};
+const armDir=(f,sd,out)=>(f.parasol&&sd>0?out.set(.22,.25,.55):out.set(sd*.42,-.86,sd*.32*Math.sin(f.phase)*f.mov)).normalize();
+function makeFigure(o){const g=new THREE.Group();world.add(g);const f={g,x:o.x,z:o.z,x0:o.x,z0:o.z,dir:o.dir||1,yaw:PI/2*(o.dir||1),gy:B(o.x,o.z),phase:rr(0,6),mov:1,state:'walk',dry:0,parasol:!!o.parasol,span:o.span||6,arms:[],feet:[]};
+  const torso=key(new THREE.Mesh(new THREE.CylinderGeometry(.15,.19,.5,10),flat(o.c1)),1.08);torso.position.y=1.2;g.add(torso);
+  const obi=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.15,12),flat(o.c2));obi.position.y=.97;g.add(obi);
+  const head=key(new THREE.Mesh(new THREE.SphereGeometry(.115,14,10),flat(SKIN)),1.09);head.position.y=1.58;g.add(head);
+  if(o.hat){const h2=key(new THREE.Mesh(new THREE.ConeGeometry(.32,.17,18),flat(0xD9B36A)),1.06);h2.position.y=1.72;g.add(h2)}
+  else{const hair=new THREE.Mesh(new THREE.SphereGeometry(.128,14,10,0,2*PI,0,PI*.56),flat(0x1A1B26));hair.position.set(0,1.59,-.012);g.add(hair);const bun=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),flat(0x1A1B26));bun.position.set(0,1.73,-.04);g.add(bun)}
+  for(const sd of[-1,1]){const ag=new THREE.Group();ag.position.set(sd*.2,1.38,0);const ar=new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.55,6).translate(0,-.275,0),flat(o.c1));const hand=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),flat(SKIN));hand.position.y=-.58;ag.add(ar,hand);g.add(ag);f.arms.push([ag,sd]);
+    const ft=new THREE.Mesh(new THREE.BoxGeometry(.09,.06,.22),flat(0x2A2B36));ft.position.set(sd*.08,.03,0);g.add(ft);f.feet.push([ft,sd])}
+  if(o.parasol){const pg=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.15,5),flat(INK));pole.position.y=.45;const can=key(new THREE.Mesh(new THREE.ConeGeometry(.66,.2,20),flat(0xC8412B)),1.04);can.position.y=1.05;const tip=new THREE.Mesh(new THREE.ConeGeometry(.2,.07,20),flat(0xF6F1E1));tip.position.y=1.13;pg.add(pole,can,tip);armDir(f,1,cv);pg.position.set(.2+cv.x*.57,1.38+cv.y*.57,cv.z*.57);g.add(pg)}
+  g.position.set(f.x,f.gy,f.z);g.rotation.y=f.yaw;
+  const ring=(i,j,out)=>{const a=i/16*2*PI,r2=.2+.13*j/8;return L2W(f,r2*Math.cos(a),.93-j*.105,r2*Math.sin(a),out)};
+  Cloth({nx:16,ny:9,wrap:true,map:o.map,uv:[8,3],p0:ring,pinned:(i,j)=>j===0,anchor:ring,colliders:()=>[{x:f.x,z:f.z,y0:f.gy-.2,y1:f.gy+.95,r:.135}]});
+  for(const sd of[-1,1]){const an=(i,j,out)=>{armDir(f,sd,out);const d=.2+i*.095;L2W(f,sd*.2+out.x*d,1.37+out.y*d,out.z*d,out);out.y-=j*.085;return out};
+    Cloth({nx:5,ny:6,map:o.map,uv:[2,2],p0:an,pinned:(i,j)=>j===0,anchor:an,colliders:()=>[{x:f.x,z:f.z,y0:f.gy+.3,y1:f.gy+1.45,r:.21}]})}
+  figs.push(f);return f}
+function stepFig(f,dt){const near=depthAt(f.x,f.z-.8)>.04,ahead=depthAt(f.x,f.z-2.6)>.03;let vx=0,vz=0;
+  if(f.state==='walk'){vx=f.dir*.7;if(Math.abs(f.x+vx*dt-f.x0)>f.span)f.dir*=-1;if(near)f.state='flee'}
+  else if(f.state==='flee'){if(ahead&&f.z<13.6)vz=2.7;else{f.state='wait';f.dry=0}}
+  else if(f.state==='wait'){if(ahead&&f.z<13.6)f.state='flee';else if((f.dry+=dt)>5&&depthAt(f.x,f.z0-.8)<.02)f.state='back'}
+  else{vz=-.8;if(near)f.state='flee';else if(f.z<=f.z0)f.state='walk'}
+  const sp2=Math.hypot(vx,vz);f.x+=vx*dt;f.z+=vz*dt;f.gy=B(f.x,f.z);f.mov+=((sp2>.05?1:0)-f.mov)*Math.min(1,dt*6);f.phase+=sp2*dt*5.5;
+  if(sp2>.05){let dy=Math.atan2(vx,vz)-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=dy*Math.min(1,dt*6)}
+  f.g.position.set(f.x,f.gy+.02*Math.abs(Math.sin(f.phase))*f.mov,f.z);f.g.rotation.y=f.yaw;
+  for(const [ag,sd] of f.arms){armDir(f,sd,cv);ag.quaternion.setFromUnitVectors(DOWN,cv)}
+  for(const [ft,sd] of f.feet){ft.position.z=sd*.14*Math.sin(f.phase)*f.mov;ft.position.y=.03+.05*Math.max(0,sd*Math.cos(f.phase))*f.mov}}
+makeFigure({x:-4,z:3.2,c1:0x2C4A7C,c2:0xC8412B,map:pattern('#2C4A7C','#F6F1E1','dots'),parasol:true,span:7});
+makeFigure({x:6,z:4.6,dir:-1,c1:0xC8412B,c2:0x1B2A4A,map:pattern('#C8412B','#F6F1E1','stripes'),span:5});
+makeFigure({x:-15,z:5.4,c1:0x4E7A5E,c2:0xE9D9AE,map:pattern('#4E7A5E','#1B2A4A','check'),hat:true,span:4});
+/* banners on the beach */
+for(const [bx,bz,bg,fg] of[[-11,8.5,'#F6F1E1','#C8412B'],[12,9,'#F6F1E1','#1B2A4A']]){const gy=B(bx,bz),pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,5,6),flat(INK));pole.position.set(bx,gy+2.5,bz);world.add(pole);
+  const bar2=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.8,5),flat(INK));bar2.rotation.z=PI/2;bar2.position.set(bx+.38,gy+4.9,bz);world.add(bar2);
+  const p0=(i,j,out)=>out.set(bx+.04+i*.18,gy+4.88-j*.24,bz);Cloth({nx:5,ny:14,map:pattern(bg,fg,'band'),uv:[1,3],p0,pinned:(i,j)=>i===0||j===0,anchor:p0})}
+
+/* ================= cargo: crates, barrels and logs as free rigid bodies ================= */
+const bodies=[],KIND={crate:{h:[.42,.42,.42],rho:.42},barrel:{h:[.33,.45,.33],rho:.5},log:{h:[1.3,.17,.17],rho:.62}};
+function addBody(kind,x,y,z){const K=KIND[kind],[a,c,d]=K.h,m=8*a*c*d*K.rho,pts=[];for(const i of[-1,0,1])for(const j of[-1,0,1])for(const k of[-1,0,1])pts.push(new THREE.Vector3(i*a*.67,j*c*.67,k*d*.67));
+  let mesh;if(kind==='crate'){mesh=key(new THREE.Mesh(new THREE.BoxGeometry(2*a,2*c,2*d),flat(0xC49A5E)),1.06);mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2*a*.72,2*c*.72,2*d*1.01)),new THREE.LineBasicMaterial({color:INK})))}
+  else if(kind==='barrel'){mesh=key(new THREE.Mesh(new THREE.CylinderGeometry(a,a,2*c,14),flat(0xA9743F)),1.06);for(const yy of[-.25,.25]){const hoop=new THREE.Mesh(new THREE.CylinderGeometry(a*1.03,a*1.03,.06,14),flat(INK));hoop.position.y=yy;mesh.add(hoop)}}
+  else{mesh=key(new THREE.Mesh(new THREE.CylinderGeometry(c,c,2*a,10).rotateZ(PI/2),flat(0x8A6240)),1.1)}
+  world.add(mesh);const o={kind,p:new THREE.Vector3(x,y,z),v:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rr(0,6),0)),g:mesh,m,pts,vol:8*a*c*d/27,ext:Math.min(a,c,d)*.67+.05,
+    inv:new THREE.Vector3(3/(m*(c*c+d*d)),3/(m*(a*a+d*d)),3/(m*(a*a+c*c))),wet:false};bodies.push(o);return o}
+function integrate(o,m,inv,dt){o.v.addScaledVector(F,dt/m);o.p.addScaledVector(o.v,dt);
+  qi.copy(o.q).invert();tq.copy(T).applyQuaternion(qi);wb.copy(o.w).applyQuaternion(qi);const ix=1/inv.x,iy=1/inv.y,iz=1/inv.z;
+  const ax=(tq.x-(iz-iy)*wb.y*wb.z)*inv.x,ay=(tq.y-(ix-iz)*wb.z*wb.x)*inv.y,az=(tq.z-(iy-ix)*wb.x*wb.y)*inv.z;   /* Euler's equations */
+  wb.x+=ax*dt;wb.y+=ay*dt;wb.z+=az*dt;wb.multiplyScalar(1-.5*dt);o.w.copy(wb).applyQuaternion(o.q);
+  const an=o.w.length();if(an>1e-6){dq.setFromAxisAngle(r.copy(o.w).divideScalar(an),an*dt);o.q.premultiply(dq).normalize()}}
+function stepBody(o,dt){F.set(0,-o.m*G,0);T.set(0,0,0);let any=false;const kn=o.m*330/27,cn=o.m*33/27,cf=o.m*16/27;
+  for(const pt of o.pts){r.copy(pt).applyQuaternion(o.q);const x=o.p.x+r.x,y=o.p.y+r.y,z=o.p.z+r.z;vp.copy(o.w).cross(r).add(o.v);f.set(0,0,0);const d=depthAt(x,z),gy=B(x,z);
+    if(d>.03){const fr=cl((gy+d-y)/o.ext+.5,0,1);if(fr>0){any=true;const hh=Math.max(d,.05),rx=vp.x-samp(hu,x,z)/hh,rz=vp.z-samp(hv,x,z)/hh,c=o.vol*fr*(1.1+.9*Math.hypot(rx,vp.y,rz));f.y+=G*o.vol*fr-c*1.6*vp.y;f.x-=c*rx;f.z-=c*rz}}
+    if(y<gy){f.y+=kn*(gy-y)-cn*vp.y;f.x-=cf*vp.x;f.z-=cf*vp.z}
+    F.add(f);T.add(tq.copy(r).cross(f))}
+  if(any&&!o.wet){o.wet=true;if(o.v.y<-2)splash(o.p.x,o.p.z,.45)}
+  integrate(o,o.m,o.inv,dt);if(o.p.z>14.6){o.p.z=14.6;o.v.z=Math.min(0,o.v.z)}o.p.x=cl(o.p.x,X0+1,X0+NX*DX-1.5)}
+function resetCargo(){for(const o of bodies)world.remove(o.g);bodies.length=0;
+  [['crate',-9,2.2],['crate',-8,2.5],['barrel',-6.9,2.9],['crate',9.5,3.4],['barrel',10.6,3.1]].forEach(q=>addBody(q[0],q[1],B(q[1],q[2])+.5,q[2]));
+  addBody('log',-6,.1,-16);addBody('barrel',-19,.1,-27);addBody('crate',4,.1,-34)}
+function dropCargo(){if(bodies.length>=18){world.remove(bodies[8].g);bodies.splice(8,1)}addBody(['crate','barrel','log'][Math.floor(rnd()*3)],rr(-26,8),5.5,rr(-36,-12))}
+resetCargo();
 
 /* paint one frame from the solver's state */
 let crest=0,fast=0;
@@ -202,14 +302,15 @@ function paint(){crest=0;fast=0;
   wg.attributes.position.needsUpdate=true;wg.attributes.color.needsUpdate=true;
   for(let q=0;q<NS*3;q+=3){if(sp[q+1]<-50)continue;sv[q+1]-=G/60;sp[q]+=sv[q]/60;sp[q+1]+=sv[q+1]/60;sp[q+2]+=sv[q+2]/60;if(sp[q+1]<B(sp[q],sp[q+2])+depthAt(sp[q],sp[q+2]))sp[q+1]=-99}
   sgeo.attributes.position.needsUpdate=true;
-  for(const o of boats){o.g.position.copy(o.p);o.g.quaternion.copy(o.q)}}
+  for(const o of boats){o.g.position.copy(o.p);o.g.quaternion.copy(o.q)}
+  for(const o of bodies){o.g.position.copy(o.p);o.g.quaternion.copy(o.q)}for(const c of cloths)c.sync()}
 
 /* ================= controls, camera, loop ================= */
 const hgt=$('hgt'),per=$('per');
 const read=()=>{waveH=+hgt.value;waveT=+per.value;$('hgtOut').textContent=waveH.toFixed(1)+' m';$('perOut').textContent=waveT.toFixed(1).replace('.0','')+' s';
   const c=Math.sqrt(G*H0);$('rDepth').textContent=H0.toFixed(1)+' m';$('rSpeed').textContent=c.toFixed(1)+' m/s';$('rLen').textContent=(c*waveT).toFixed(0)+' m'};
 hgt.addEventListener('input',read);per.addEventListener('input',read);read();
-$('tsu').addEventListener('click',()=>{surgeT=simT});$('reset').addEventListener('click',resetBoats);
+$('tsu').addEventListener('click',()=>{surgeT=simT});$('reset').addEventListener('click',()=>{resetBoats();resetCargo()});$('drop').addEventListener('click',dropCargo);const wnd=$('wnd');const rw=()=>{windS=+wnd.value;$('wndOut').textContent=windS.toFixed(0)+' m/s'};wnd.addEventListener('input',rw);rw();
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;const pb=$('pause'),setPB=()=>pb.textContent=paused?'Play':'Pause';setPB();pb.addEventListener('click',()=>{paused=!paused;setPB()});
 const LOOK=new THREE.Vector3(0,.6,-15);let yaw=-.92,elev=11,RM=1;
 const place=()=>{const R=44*RM;camera.position.set(LOOK.x+Math.sin(yaw)*R,elev,LOOK.z+Math.cos(yaw)*R);camera.lookAt(LOOK)};
@@ -218,15 +319,15 @@ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,elev
 canvas.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;if(!drag.moved)return;yaw=cl(drag.yaw-(e.clientX-drag.x)*.004,-1.5,.6);elev=cl(drag.elev+(e.clientY-drag.y)*.05,3,26);place()});
 canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved){m2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(m2,camera);if(ray.ray.intersectPlane(sea,hit))splash(hit.x,hit.z)}drag=null});
 canvas.addEventListener('pointercancel',()=>drag=null);
-function splash(x,z){const ci=Math.round((x-X0)/DX),cj=Math.round((z-Z0)/DX);for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const a=ci+i,c=cj+j;if(a<1||c<2||a>NX-2||c>NZ-2)continue;const k=c*NX+a;if(h[k]>.2)h[k]+=1.1*Math.exp(-(i*i+j*j)/9)}}
+function splash(x,z,amp=1.1){const ci=Math.round((x-X0)/DX),cj=Math.round((z-Z0)/DX);for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const a=ci+i,c=cj+j;if(a<1||c<2||a>NX-2||c>NZ-2)continue;const k=c*NX+a;if(h[k]>.2)h[k]+=amp*Math.exp(-(i*i+j*j)/9)}}
 function resize(){const w=innerWidth,hh=innerHeight,a=w/hh;renderer.setSize(w,hh,false);camera.aspect=a;RM=a<.8?1.5:a<1.2?1.2:1;camera.fov=a<.8?56:40;camera.updateProjectionMatrix();place()}
 new ResizeObserver(resize).observe(document.body);resize();
 const DT=1/120;
-const step=()=>{for(let s=0;s<2;s++){swe(DT);for(const o of boats)stepBoat(o,DT)}};
+const step=()=>{for(let s=0;s<2;s++){swe(DT);for(const o of boats)stepBoat(o,DT);for(const o of bodies)stepBody(o,DT)}for(const f2 of figs)stepFig(f2,1/60);for(let s=0;s<2;s++)for(const c of cloths)c.step(DT,simT)};
 for(let i=0;i<900;i++)swe(DT);resetBoats();for(let i=0;i<240;i++)step();paint();
 let fr=0;
 const loop=()=>{if(!paused){step();paint();if(++fr%15===0){$('rCrest').textContent=Math.max(0,crest).toFixed(2)+' m';$('rFast').textContent=fast.toFixed(1)+' m/s'}}renderer.render(world,camera);requestAnimationFrame(loop)};
-window.__sea={step,paint,render:()=>renderer.render(world,camera),get paused(){return paused},set paused(v){paused=v},tsunami(){surgeT=simT},stats:()=>({crest,fast,vol:h.reduce((a,c)=>a+c,0)*DX*DX,boats:boats.map(o=>[o.p.x,o.p.y,o.p.z].map(v=>+v.toFixed(2)))})};
+window.__sea={step,paint,render:()=>renderer.render(world,camera),get paused(){return paused},set paused(v){paused=v},tsunami(){surgeT=simT},stats:()=>({crest,fast,vol:h.reduce((a,c)=>a+c,0)*DX*DX,figs:figs.map(q=>[q.state,+q.z.toFixed(1)]),cargo:bodies.map(o=>[+o.p.y.toFixed(2),+o.p.z.toFixed(1)]),boats:boats.map(o=>[o.p.x,o.p.y,o.p.z].map(v=>+v.toFixed(2)))})};
 loop();
 }
 </script>
