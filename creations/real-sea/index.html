@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Real Sea · shallow-water physics in a woodblock world</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a woodblock print that is secretly a physics lab: quiet, exact, a little grand
+   IDEA   the sea is solved live from the shallow-water equations in metres and seconds; the print style only paints the result
+   PICTURE a bay in flat indigo bands with cream foam, a red sun, a distant snow peak, pines on a rock, three fishing boats
+   COLOUR prussian and indigo blues, cream paper, one vermilion accent (sun, seal, primary button)
+   TYPE   Shippori Mincho for the title (print cartouche), Instrument Sans for text and numbers
+   LAYOUT scene fills the screen; paper title card top-left; live readings top-right; controls on a paper strip at the bottom */
+:root{color-scheme:light;--paper:#F3EBD6;--ink:#1B2A4A;--soft:#51607d;--red:#C8412B;--line:rgba(27,42,74,.25)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#grain{position:fixed;inset:0;z-index:1;pointer-events:none;mix-blend-mode:multiply;opacity:.22;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(80,55,25,.3)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .32 .7 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.card{position:fixed;z-index:2;background:rgba(243,235,214,.93);border:1.5px solid var(--ink);box-shadow:4px 4px 0 rgba(27,42,74,.85)}
+.head{left:max(2.5vw,14px);top:max(2.5vh,14px);width:min(420px,calc(100vw - 28px));padding:14px 16px 14px 62px}
+.seal{position:absolute;left:14px;top:16px;width:34px;height:34px;background:var(--red);color:var(--paper);display:grid;place-items:center;font:800 19px "Shippori Mincho",serif;border-radius:3px}
+.back{color:var(--soft);text-decoration:none;font-size:13px}.back:hover{color:var(--ink);text-decoration:underline}
+.head h1{font:800 clamp(28px,3.2vw,40px)/1.05 "Shippori Mincho",serif;margin:2px 0 6px;letter-spacing:-.01em}
+.head p{margin:0;font-size:15px}
+.read{right:max(2.5vw,14px);top:max(2.5vh,14px);padding:12px 14px;width:270px}
+.read h2{margin:0 0 6px;font:600 12px "Instrument Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.read dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:14px}
+.read dt{color:var(--soft)}.read dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.read p{margin:8px 0 0;font-size:12.5px;color:var(--soft);border-top:1px solid var(--line);padding-top:8px}
+.bar{left:50%;bottom:max(2vh,10px);transform:translateX(-50%);width:min(1040px,calc(100vw - 20px));padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px 22px;align-items:center}
+.ctl{display:grid;gap:2px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--soft)}
+.ctl label b{color:var(--ink);font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px;margin:0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.act{all:unset;cursor:pointer;box-sizing:border-box;min-height:42px;padding:0 15px;border:1.5px solid var(--ink);font-weight:600;font-size:14px;display:inline-flex;align-items:center;white-space:nowrap;background:var(--paper);color:var(--ink)}
+.act.p{background:var(--red);color:#fff;border-color:var(--red)}
+.act:hover{filter:brightness(.94)}.act:focus-visible{outline:2.5px solid var(--red);outline-offset:2px}
+.fail{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;z-index:3}
+@media(max-width:980px){.read{display:none}}
+@media(max-width:760px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.acts{grid-column:1/-1}.head p{font-size:14px}}
+@media(max-height:520px){.head p{display:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="A bay drawn as a woodblock print. Waves computed from the shallow-water equations roll in, break and run up the beach while three boats float on them."></canvas>
+<div id="grain" aria-hidden="true"></div>
+<header class="card head"><span class="seal" aria-hidden="true">波</span>
+  <a class="back" href="../index.html">← Creations</a>
+  <h1>The real sea</h1>
+  <p>Nothing here is animated by hand. The water is solved live from the equations used for tsunami forecasts, in metres and seconds. Tap the water to drop a splash.</p>
+</header>
+<aside class="card read" aria-live="off"><h2>Live readings</h2>
+  <dl><dt>Depth offshore</dt><dd id="rDepth">–</dd><dt>Wave speed √(g·h)</dt><dd id="rSpeed">–</dd><dt>Wavelength</dt><dd id="rLen">–</dd><dt>Tallest crest now</dt><dd id="rCrest">–</dd><dt>Fastest water</dt><dd id="rFast">–</dd></dl>
+  <p>Shallow-water equations on a 160 × 128 grid (0.5 m cells), g = 9.81 m/s². Boats are rigid bodies held up by Archimedes' principle.</p>
+</aside>
+<div class="card bar" role="group" aria-label="Sea controls">
+  <div class="ctl"><label for="hgt">Wave height offshore <b id="hgtOut">0.7 m</b></label><input id="hgt" type="range" min="0" max="1.6" step="0.1" value="0.7"></div>
+  <div class="ctl"><label for="per">Wave period <b id="perOut">7 s</b></label><input id="per" type="range" min="4" max="12" step="0.5" value="7"></div>
+  <div class="acts"><button class="act p" id="tsu" type="button">Tsunami</button><button class="act" id="reset" type="button">Reset boats</button><button class="act" id="pause" type="button">Pause</button></div>
+</div>
+<div class="fail" id="fail"><p>This view cannot run 3D graphics (WebGL). Try another browser or device.</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+let seed=77;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd();
+
+/* ================= the sea: 2D shallow-water equations =================
+   unknowns per cell: depth h, momentum hu (along shore, x) and hv (toward shore, z)
+   finite-volume scheme with Rusanov fluxes and hydrostatic reconstruction, so a lake at rest
+   stays at rest over any sea bed and the shoreline can wet and dry */
+const G=9.81,NX=160,NZ=128,DX=.5,X0=-40,Z0=-49,N=NX*NZ,EPS=1e-3;
+const ROCK=[15,-21,5.4,4.2];
+const rockH=(x,z)=>ROCK[2]*Math.exp(-((x-ROCK[0])**2+(z-ROCK[1])**2)/(2*ROCK[3]**2));
+const B=(x,z)=>-4.2+(z+49)/64*5.9+.25*Math.sin(x*.15)*Math.exp(-(((z+12)/8)**2))+rockH(x,z);
+const b=new Float32Array(N),h=new Float32Array(N),hu=new Float32Array(N),hv=new Float32Array(N),dh=new Float32Array(N),du=new Float32Array(N),dv=new Float32Array(N),foam=new Float32Array(N);
+for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i;b[k]=B(X0+i*DX,Z0+j*DX);h[k]=Math.max(0,-b[k])}
+const H0=-B(0,Z0);
+let simT=0,waveH=.7,waveT=7,surgeT=-99;
+function face(L,R,nu,nt,dn,dt2){ /* flux across one face; nu = normal momentum, nt = transverse */
+  const hL=h[L],hR=h[R];if(hL<EPS&&hR<EPS)return;
+  const bs=Math.max(b[L],b[R]),hl=Math.max(0,hL+b[L]-bs),hr=Math.max(0,hR+b[R]-bs);
+  const ul=hL>EPS?nu[L]/hL:0,ur=hR>EPS?nu[R]/hR:0,tl=hL>EPS?nt[L]/hL:0,tr=hR>EPS?nt[R]/hR:0;
+  const a=Math.max(Math.abs(ul)+Math.sqrt(G*hl),Math.abs(ur)+Math.sqrt(G*hr));
+  const f0=.5*(hl*ul+hr*ur)-.5*a*(hr-hl);
+  const f1=.5*(hl*ul*ul+.5*G*hl*hl+hr*ur*ur+.5*G*hr*hr)-.5*a*(hr*ur-hl*ul);
+  const f2=.5*(hl*ul*tl+hr*ur*tr)-.5*a*(hr*tr-hl*tl);
+  dh[L]-=f0;dh[R]+=f0;dn[L]-=f1+.5*G*(hL*hL-hl*hl);dn[R]+=f1+.5*G*(hR*hR-hr*hr);dt2[L]-=f2;dt2[R]+=f2}
+function swe(dt){
+  dh.fill(0);du.fill(0);dv.fill(0);
+  for(let j=0;j<NZ;j++){const r=j*NX;for(let i=0;i<NX-1;i++)face(r+i,r+i+1,hu,hv,du,dv);
+    const a=h[r],c=h[r+NX-1];du[r]+=.5*G*a*a;du[r+NX-1]-=.5*G*c*c}          /* side walls */
+  for(let j=0;j<NZ-1;j++){const r=j*NX;for(let i=0;i<NX;i++)face(r+i,r+i+NX,hv,hu,dv,du)}
+  const s=dt/DX,n2=.03*.03;
+  for(let k=NX;k<N;k++){let H=h[k]+s*dh[k];if(H<EPS){h[k]=H>0?H:0;hu[k]=hv[k]=0;continue}
+    let U=hu[k]+s*du[k],V=hv[k]+s*dv[k];const sp=Math.hypot(U,V)/H;
+    const fr=1+dt*G*n2*sp/Math.pow(H,4/3);U/=fr;V/=fr;                        /* Manning bed friction */
+    if(sp>14){const q=14/sp;U*=q;V*=q}h[k]=H;hu[k]=U;hv[k]=V}
+  /* wave maker on the offshore edge: a long-wave signal with matching current */
+  simT+=dt;const tt=simT-surgeT;const surge=tt>0&&tt<30?1.9*Math.exp(-(((tt-7)/3.2)**2)):0;
+  for(let i=0;i<NX;i++){const eta=.5*waveH*Math.sin(2*PI*simT/waveT+.012*i)+surge,d=Math.max(.05,eta-b[i]);h[i]=d;hu[i]=0;hv[i]=d*eta*Math.sqrt(G/H0)}
+}
+const samp=(A,x,z)=>{const fi=cl((x-X0)/DX,0,NX-1.001),fj=cl((z-Z0)/DX,0,NZ-1.001),i=fi|0,j=fj|0,a=fi-i,c=fj-j,k=j*NX+i;return(A[k]*(1-a)+A[k+1]*a)*(1-c)+(A[k+NX]*(1-a)+A[k+NX+1]*a)*c};
+const depthAt=(x,z)=>samp(h,x,z);
+
+/* ================= boats: rigid bodies with buoyancy, drag and grounding ================= */
+const BL=3.4,BW=1.15,BH=.75,KEEL=.27,MASS=.36*BL*BW*BH;            /* tonnes (water = 1 t/m³) */
+const INV=new THREE.Vector3(12/(MASS*(BH*BH+BW*BW)),12/(MASS*(BL*BL+BW*BW)),12/(MASS*(BL*BL+BH*BH)));
+const PTS=[];for(let ix=-2;ix<=2;ix++)for(let iz=-1;iz<=1;iz++)PTS.push(new THREE.Vector3(ix*BL/5,-KEEL,iz*BW/3));
+const AREA=BL/5*BW/3,r=new THREE.Vector3(),vp=new THREE.Vector3(),F=new THREE.Vector3(),T=new THREE.Vector3(),f=new THREE.Vector3(),tq=new THREE.Vector3(),wb=new THREE.Vector3(),qi=new THREE.Quaternion(),dq=new THREE.Quaternion();
+const boats=[];
+function stepBoat(o,dt){F.set(0,-MASS*G,0);T.set(0,0,0);
+  for(const pt of PTS){r.copy(pt).applyQuaternion(o.q);const x=o.p.x+r.x,y=o.p.y+r.y,z=o.p.z+r.z;vp.copy(o.w).cross(r).add(o.v);f.set(0,0,0);
+    const d=depthAt(x,z),gy=B(x,z);
+    if(d>.03){const sub=cl(gy+d-y,0,BH);if(sub>0){const hh=Math.max(d,.05),ux=samp(hu,x,z)/hh,uz=samp(hv,x,z)/hh,rx=vp.x-ux,rz=vp.z-uz,rs=Math.hypot(rx,vp.y,rz),c=AREA*sub*(1.1+.9*rs);
+      f.y+=G*AREA*sub-c*1.6*vp.y;f.x-=c*rx;f.z-=c*rz}}                          /* Archimedes + water drag */
+    if(y<gy){const pen=gy-y;f.y+=MASS*(22*pen-2.2*vp.y);f.x-=MASS*.5*vp.x;f.z-=MASS*.5*vp.z}   /* sea bed */
+    F.add(f);T.add(tq.copy(r).cross(f))}
+  o.v.addScaledVector(F,dt/MASS);o.p.addScaledVector(o.v,dt);
+  qi.copy(o.q).invert();tq.copy(T).applyQuaternion(qi);wb.copy(o.w).applyQuaternion(qi);
+  const ix=1/INV.x,iy=1/INV.y,iz=1/INV.z;
+  const ax=(tq.x-(iz-iy)*wb.y*wb.z)*INV.x,ay=(tq.y-(ix-iz)*wb.z*wb.x)*INV.y,az=(tq.z-(iy-ix)*wb.x*wb.y)*INV.z;   /* Euler's equations */
+  wb.x+=ax*dt;wb.y+=ay*dt;wb.z+=az*dt;wb.multiplyScalar(1-.5*dt);o.w.copy(wb).applyQuaternion(o.q);
+  const an=o.w.length();if(an>1e-6){dq.setFromAxisAngle(r.copy(o.w).divideScalar(an),an*dt);o.q.premultiply(dq).normalize()}}
+const START=[[-14,-33,.5],[1,-27,-.4],[-24,-21,1.1]];
+const resetBoats=()=>boats.forEach((o,i)=>{const s=START[i];o.p.set(s[0],.1,s[1]);o.v.set(0,0,0);o.w.set(0,0,0);o.q.setFromAxisAngle(new THREE.Vector3(0,1,0),s[2])});
+
+/* ================= the print: flat colour bands, keylines, paper ================= */
+const canvas=$('scene');let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('fail').style.display='grid';throw e}
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+const world=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.5,700);
+const skyC=document.createElement('canvas');skyC.width=4;skyC.height=256;{const x=skyC.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#1D3A6B');g.addColorStop(.16,'#5E86AE');g.addColorStop(.42,'#E9E2C8');g.addColorStop(.62,'#F3E6C4');g.addColorStop(.74,'#F2C9A0');g.addColorStop(1,'#F2C9A0');x.fillStyle=g;x.fillRect(0,0,4,256)}
+world.background=new THREE.CanvasTexture(skyC);world.fog=new THREE.Fog(0xF0DDB8,70,330);
+const flat=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o||{}));
+const INK=0x1B2A4A,keyMat=flat(INK,{side:THREE.BackSide});
+const key=(m,s)=>{const o=new THREE.Mesh(m.geometry,keyMat);o.scale.setScalar(s||1.05);m.add(o);return m};
+const sun=new THREE.Mesh(new THREE.CircleGeometry(15,48),flat(0xC8412B,{fog:false}));sun.position.set(285,40,-195);sun.lookAt(-35,11,12);world.add(sun);
+{const m=new THREE.Mesh(new THREE.ConeGeometry(70,42,40,1,true),flat(0x6F87A8,{fog:false}));m.position.set(232,18,-248);world.add(m);
+ const cap=new THREE.Mesh(new THREE.ConeGeometry(22.5,13.5,40,1,true),flat(0xF6F1E1,{fog:false}));cap.position.set(232,32.4,-248);world.add(cap);
+ const hills=new THREE.Mesh(new THREE.CylinderGeometry(345,345,7,64,1,true),flat(0x8CA3BD,{fog:false,side:THREE.BackSide}));hills.position.set(0,3,0);world.add(hills)}
+const PAL=['#D9E6DC','#9CC3CF','#5E97B7','#34689A','#1F4A7C','#173A66'].map(c=>new THREE.Color(c)),DARK=new THREE.Color('#10264A'),FOAM=new THREE.Color('#F7F1DF'),tc=new THREE.Color();
+const depthCol=(d,out)=>{const t=cl(d/4.2,0,.999)*(PAL.length-1),i=Math.round(t*1.4)/1.4|0;return out.copy(PAL[Math.min(PAL.length-1,i)])};
+/* sea bed, beach and rock */
+{const g=new THREE.PlaneGeometry(420,330,168,132);g.rotateX(-PI/2);g.translate(0,0,-95);const p=g.attributes.position,c=new Float32Array(p.count*3);
+ const sand=new THREE.Color('#E9D9AE'),sand2=new THREE.Color('#D9C593'),grass=new THREE.Color('#8FA26A'),rock=new THREE.Color('#5C6780'),rock2=new THREE.Color('#3E4963');
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=Math.min(B(x,z),2.6+.5*Math.sin(x*.07)+rockH(x,z));p.setY(i,y);const rk=rockH(x,z);
+   if(y<-.7&&rk<.5)tc.copy(PAL[4]);else if(rk>.5)tc.copy(y>1.6?rock:rock2);else if(y>1.55)tc.copy(grass);else tc.copy(y>.35?sand:sand2);c[i*3]=tc.r;c[i*3+1]=tc.g;c[i*3+2]=tc.b}
+ g.setAttribute('color',new THREE.BufferAttribute(c,3));world.add(new THREE.Mesh(g,flat(0xffffff,{vertexColors:true})))}
+/* open sea outside the solved area, same colour bands */
+{const mk=(x0,x1,z0,z1)=>{const g=new THREE.PlaneGeometry(x1-x0,z1-z0,1,Math.max(1,Math.round((z1-z0)/2)));g.rotateX(-PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);const p=g.attributes.position,c=new Float32Array(p.count*3);
+   for(let i=0;i<p.count;i++){depthCol(Math.max(0,-B(0,Math.max(Z0,p.getZ(i)))),tc);c[i*3]=tc.r;c[i*3+1]=tc.g;c[i*3+2]=tc.b}g.setAttribute('color',new THREE.BufferAttribute(c,3));world.add(new THREE.Mesh(g,flat(0xffffff,{vertexColors:true})))};
+ mk(-260,X0+.5,Z0,6);mk(X0+NX*DX-1,260,Z0,6);mk(-260,260,-320,Z0+.5)}
+/* the solved water surface */
+const wg=new THREE.BufferGeometry(),wp=new Float32Array(N*3),wc=new Float32Array(N*3);
+{const idx=[];for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i;wp[k*3]=X0+i*DX;wp[k*3+2]=Z0+j*DX;if(i<NX-1&&j<NZ-1)idx.push(k,k+NX,k+1,k+1,k+NX,k+NX+1)}
+ wg.setIndex(idx);wg.setAttribute('position',new THREE.BufferAttribute(wp,3));wg.setAttribute('color',new THREE.BufferAttribute(wc,3))}
+const wmat=new THREE.ShaderMaterial({uniforms:{pal:{value:PAL},dark:{value:DARK},foamC:{value:FOAM},fogC:{value:new THREE.Color(0xF0DDB8)}},
+ vertexShader:'attribute vec3 color;varying vec3 d;void main(){d=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform vec3 pal[6];uniform vec3 dark;uniform vec3 foamC;uniform vec3 fogC;varying vec3 d;
+ void main(){float t=d.r;vec3 c=pal[0];c=mix(c,pal[1],step(.07,t));c=mix(c,pal[2],step(.2,t));c=mix(c,pal[3],step(.4,t));c=mix(c,pal[4],step(.62,t));c=mix(c,pal[5],step(.86,t));
+ float s=floor((d.g*2.-1.)*4.+.5)/4.;c=s>0.?mix(c,dark,s*.7):mix(c,foamC,-s*.5);
+ c=mix(c,foamC,d.b>.42?1.:(d.b>.16?.5:0.));
+ float z=gl_FragCoord.z/gl_FragCoord.w;c=mix(c,fogC,smoothstep(70.,330.,z));gl_FragColor=vec4(c,1.);}`});
+const wm=new THREE.Mesh(wg,wmat);wm.frustumCulled=false;world.add(wm);
+/* spray thrown off breaking fronts */
+const NS=500,sp=new Float32Array(NS*3).fill(-99),sv=new Float32Array(NS*3);let sk=0;
+const sgeo=new THREE.BufferGeometry();sgeo.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();x.arc(16,16,14,0,7);x.fill();return new THREE.CanvasTexture(c)})();
+const spray=new THREE.Points(sgeo,new THREE.PointsMaterial({size:.3,map:dot,color:0xF7F1DF,transparent:true,alphaTest:.5}));spray.frustumCulled=false;world.add(spray);
+/* pines on the rock */
+{const top=B(ROCK[0],ROCK[1]);const pine=(x,z,s,lean)=>{const g=new THREE.Group();g.position.set(x,B(x,z)-.2,z);g.scale.setScalar(s);g.rotation.z=lean;world.add(g);
+   const t=key(new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,3,6),flat(0x5A3E2E)),1.25);t.position.y=1.5;g.add(t);
+   [[0,3.1,0,1.5],[-.9,2.4,.2,1.1],[.8,2.2,-.3,1],[.2,3.7,.1,.9]].forEach((c,i)=>{const m=key(new THREE.Mesh(new THREE.SphereGeometry(c[3],12,8),flat(i%2?0x2F5A47:0x244A3C)),1.07);m.scale.y=.34;m.position.set(c[0],c[1],c[2]);g.add(m)})};
+ pine(ROCK[0]-.4,ROCK[1]+.3,1.25,.16);pine(ROCK[0]+1.8,ROCK[1]-1.2,.9,-.22)}
+/* boats */
+{const hg=new THREE.BoxGeometry(BL,BH,BW,8,1,2);hg.translate(0,BH/2-KEEL,0);const p=hg.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i)/(BL/2),t=Math.max(0,Math.abs(x)-.35)/.65,top=p.getY(i)>0;p.setZ(i,p.getZ(i)*(1-.85*t*t*(x>0?1:.6)));p.setY(i,p.getY(i)+(top?.32:.2)*t*t*(x>0?1:.5))}
+ for(let n=0;n<3;n++){const g=new THREE.Group();g.add(key(new THREE.Mesh(hg,flat(0xB98A52)),1.045));
+   const deck=new THREE.Mesh(new THREE.BoxGeometry(BL*.62,.05,BW*.8),flat(0xD9B87E));deck.position.y=BH-KEEL-.12;g.add(deck);
+   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,2.5,5),flat(INK));mast.position.set(.2,BH-KEEL+1.1,0);g.add(mast);
+   const sail=new THREE.Mesh(new THREE.PlaneGeometry(1.25,1.6),flat(0xF6F1E1,{side:THREE.DoubleSide}));sail.position.set(.2,BH-KEEL+1.35,0);sail.rotation.y=PI/2;g.add(sail);
+   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(sail.geometry),new THREE.LineBasicMaterial({color:INK}));sail.add(edge);
+   world.add(g);boats.push({p:new THREE.Vector3(),v:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion(),g})}resetBoats()}
+
+/* paint one frame from the solver's state */
+let crest=0,fast=0;
+function paint(){crest=0;fast=0;
+  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i,d=h[k],wet=d>.02,eta=b[k]+d;wp[k*3+1]=wet?eta:b[k]-.35;
+    let s=0,src=0;
+    if(wet){if(d>.3&&b[k]<-.3&&eta>crest)crest=eta;const v=Math.hypot(hu[k],hv[k])/Math.max(d,.05);if(d>.1&&v>fast)fast=v;
+      if(j>0&&j<NZ-1&&i>0&&i<NX-1){const ez=(b[k+NX]+h[k+NX]-b[k-NX]-h[k-NX])/(2*DX),ex=(b[k+1]+h[k+1]-b[k-1]-h[k-1])/(2*DX);
+        if(h[k+NX]>.02&&h[k-NX]>.02&&h[k+1]>.02&&h[k-1]>.02){s=-ez;const st=Math.hypot(ex,ez);if(st>.3)src=cl((st-.3)*4,0,1)}}
+      if(d<.14&&v>.7)src=Math.max(src,.85);
+      if(src>.6&&rnd()<.02*src){const q=sk*3;sk=(sk+1)%NS;sp[q]=X0+i*DX;sp[q+1]=eta+.1;sp[q+2]=Z0+j*DX;sv[q]=hu[k]/d+rr(-1,1);sv[q+1]=rr(1.5,3.5)+v*.25;sv[q+2]=hv[k]/d+rr(-1,1)}}
+    const fo=foam[k]=Math.max(foam[k]*.972,src);
+    wc[k*3]=wet?cl(d/4.2,0,1):0;wc[k*3+1]=.5+.5*cl(s*1.5,-.5,1);wc[k*3+2]=fo}
+  wg.attributes.position.needsUpdate=true;wg.attributes.color.needsUpdate=true;
+  for(let q=0;q<NS*3;q+=3){if(sp[q+1]<-50)continue;sv[q+1]-=G/60;sp[q]+=sv[q]/60;sp[q+1]+=sv[q+1]/60;sp[q+2]+=sv[q+2]/60;if(sp[q+1]<B(sp[q],sp[q+2])+depthAt(sp[q],sp[q+2]))sp[q+1]=-99}
+  sgeo.attributes.position.needsUpdate=true;
+  for(const o of boats){o.g.position.copy(o.p);o.g.quaternion.copy(o.q)}}
+
+/* ================= controls, camera, loop ================= */
+const hgt=$('hgt'),per=$('per');
+const read=()=>{waveH=+hgt.value;waveT=+per.value;$('hgtOut').textContent=waveH.toFixed(1)+' m';$('perOut').textContent=waveT.toFixed(1).replace('.0','')+' s';
+  const c=Math.sqrt(G*H0);$('rDepth').textContent=H0.toFixed(1)+' m';$('rSpeed').textContent=c.toFixed(1)+' m/s';$('rLen').textContent=(c*waveT).toFixed(0)+' m'};
+hgt.addEventListener('input',read);per.addEventListener('input',read);read();
+$('tsu').addEventListener('click',()=>{surgeT=simT});$('reset').addEventListener('click',resetBoats);
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;const pb=$('pause'),setPB=()=>pb.textContent=paused?'Play':'Pause';setPB();pb.addEventListener('click',()=>{paused=!paused;setPB()});
+const LOOK=new THREE.Vector3(0,.6,-15);let yaw=-.92,elev=11,RM=1;
+const place=()=>{const R=44*RM;camera.position.set(LOOK.x+Math.sin(yaw)*R,elev,LOOK.z+Math.cos(yaw)*R);camera.lookAt(LOOK)};
+let drag=null;const ray=new THREE.Raycaster(),m2=new THREE.Vector2(),sea=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,elev,moved:false};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;if(!drag.moved)return;yaw=cl(drag.yaw-(e.clientX-drag.x)*.004,-1.5,.6);elev=cl(drag.elev+(e.clientY-drag.y)*.05,3,26);place()});
+canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved){m2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(m2,camera);if(ray.ray.intersectPlane(sea,hit))splash(hit.x,hit.z)}drag=null});
+canvas.addEventListener('pointercancel',()=>drag=null);
+function splash(x,z){const ci=Math.round((x-X0)/DX),cj=Math.round((z-Z0)/DX);for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const a=ci+i,c=cj+j;if(a<1||c<2||a>NX-2||c>NZ-2)continue;const k=c*NX+a;if(h[k]>.2)h[k]+=1.1*Math.exp(-(i*i+j*j)/9)}}
+function resize(){const w=innerWidth,hh=innerHeight,a=w/hh;renderer.setSize(w,hh,false);camera.aspect=a;RM=a<.8?1.5:a<1.2?1.2:1;camera.fov=a<.8?56:40;camera.updateProjectionMatrix();place()}
+new ResizeObserver(resize).observe(document.body);resize();
+const DT=1/120;
+const step=()=>{for(let s=0;s<2;s++){swe(DT);for(const o of boats)stepBoat(o,DT)}};
+for(let i=0;i<900;i++)swe(DT);resetBoats();for(let i=0;i<240;i++)step();paint();
+let fr=0;
+const loop=()=>{if(!paused){step();paint();if(++fr%15===0){$('rCrest').textContent=Math.max(0,crest).toFixed(2)+' m';$('rFast').textContent=fast.toFixed(1)+' m/s'}}renderer.render(world,camera);requestAnimationFrame(loop)};
+window.__sea={step,paint,render:()=>renderer.render(world,camera),get paused(){return paused},set paused(v){paused=v},tsunami(){surgeT=simT},stats:()=>({crest,fast,vol:h.reduce((a,c)=>a+c,0)*DX*DX,boats:boats.map(o=>[o.p.x,o.p.y,o.p.z].map(v=>+v.toFixed(2)))})};
+loop();
+}
+</script>
+</body>
+</html>
