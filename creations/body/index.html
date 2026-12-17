@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repère Teleop Lab: drive five kinds of robot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  an operator's console in a robot test hall at night: dark, calm, exact
+   IDEA   you are the remote operator. Every run you drive becomes training data, and the console tells you what that data still lacks
+   COLOUR black hall #050607, panel #101315, warm white #EDEBE6, signal green #6DF2A6 for the next goal and for what the data covers, record red #FF5A4D
+   TYPE   Geist throughout; weight and size carry the hierarchy
+   LAYOUT the hall fills the screen; onboard camera top-left; task and recording top-right; drive pad along the bottom; cards over the hall for choosing, reviewing and the capability check */
+:root{--bg:#050607;--pn:rgba(16,19,21,.9);--ln:#2b3135;--tx:#EDEBE6;--dim:#9aa3a6;--go:#6DF2A6;--rec:#FF5A4D}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:400 15px/1.45 Geist,Inter,system-ui,sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+a{color:var(--go);text-underline-offset:3px}
+button{all:unset;cursor:pointer;box-sizing:border-box;font:600 14px Geist,sans-serif;padding:8px 15px;border-radius:9px;border:1px solid var(--ln);background:#171b1e;color:var(--tx);text-align:center;user-select:none;-webkit-user-select:none}
+button:hover{border-color:#5a6468}button:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+button.p{background:var(--go);border-color:var(--go);color:#04140b}
+.pn{position:fixed;z-index:2;background:var(--pn);border:1px solid var(--ln);border-radius:14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.top{left:12px;top:12px;padding:9px 14px;display:flex;gap:14px;align-items:center;font-size:14px}
+.top b{font-weight:700;font-size:16px}
+.feed{left:12px;top:64px;width:300px;height:190px;padding:0;overflow:hidden;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+.feed span{position:absolute;left:10px;top:7px;font-size:12.5px;font-weight:600;text-shadow:0 1px 4px #000}
+.side{right:12px;top:12px;width:300px;padding:14px;display:grid;gap:10px;max-height:calc(100vh - 24px);overflow:auto}
+.side h2{margin:0;font-size:18px;font-weight:700}
+.rec{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.rec i{width:10px;height:10px;border-radius:50%;background:var(--rec);animation:bl 1.2s infinite}
+@keyframes bl{50%{opacity:.25}}
+ol.goals{margin:0;padding:0;list-style:none;display:grid;gap:5px;font-size:14px}
+ol.goals li{padding:6px 9px;border-radius:8px;border:1px solid transparent;color:var(--dim)}
+ol.goals li.now{border-color:var(--go);color:var(--tx)}ol.goals li.done{text-decoration:line-through}
+dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13.5px}dt{color:var(--dim)}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.say{left:50%;top:14px;transform:translateX(-50%);padding:9px 18px;font-weight:600;font-size:15.5px;text-align:center;max-width:min(560px,calc(100vw - 660px));pointer-events:none}
+.say small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.pad{left:50%;bottom:12px;transform:translateX(-50%);padding:10px;display:flex;gap:16px;align-items:center}
+.dp{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,42px);gap:5px}
+.dp button,.ex button{padding:0;display:grid;place-items:center;height:42px;font-size:13px}
+.dp button.on,.ex button.on{background:var(--go);color:#04140b;border-color:var(--go)}
+.ex{display:grid;grid-auto-flow:column;gap:5px}.ex button{padding:0 12px}
+.keys{font-size:12.5px;color:var(--dim);max-width:210px}
+.ov{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:16px;background:rgba(5,6,7,.72);overflow:auto}
+.ov[hidden],[hidden]{display:none!important}
+.card{background:#101315;border:1px solid var(--ln);border-radius:18px;padding:22px;width:min(980px,100%);display:grid;gap:14px}
+.card h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
+.card h2{margin:0;font-size:19px;font-weight:700}
+.card p{margin:0;max-width:70ch}.dimp{color:var(--dim);font-size:14px}
+.bots{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.bots button{display:grid;gap:4px;text-align:left;padding:13px;font-weight:400;font-size:13.5px;border-radius:12px;align-content:start}
+.bots button b{font-size:17px;font-weight:700}.bots button em{font-style:normal;color:var(--go);font-size:13px;font-weight:600}
+.bots button span{color:var(--dim)}
+.flow{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13.5px;color:var(--dim);padding:0;margin:0;list-style:none;counter-reset:f}
+.flow li{counter-increment:f}.flow li::before{content:counter(f) ". ";font-weight:700;color:var(--tx)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;align-items:start}
+.stg{display:grid;gap:6px;font-size:13.5px}
+.stg div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center}
+.stg i{display:block;height:8px;border-radius:4px;background:var(--go)}.stg .bad i{background:var(--rec)}
+.q{border-top:1px solid var(--ln);padding-top:12px;display:grid;gap:4px}
+.q h3{margin:0;font-size:15.5px;font-weight:700}.q ul{margin:2px 0 0;padding-left:18px}.q li{margin:1px 0}
+#map{width:250px;height:250px;border:1px solid var(--ln);border-radius:12px;background:#0a0c0d;display:block}
+.cap{font-size:12.5px;color:var(--dim);margin-top:6px}
+@media(max-width:980px){.say{left:12px;right:12px;top:216px;transform:none;max-width:none;padding:7px 12px;font-size:14px}.top a{display:none}.side{width:200px;padding:10px;font-size:13px;gap:7px}.side h2{font-size:15px}.feed{width:150px;height:98px}.keys{display:none}.two{grid-template-columns:1fr}.side dl,.side ol{display:none}#map{width:100%;height:auto}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="A dark robot test hall with a ramp, a raised platform, stairs, crates, a shelf, a pallet and a work table. The robot you are driving is in the centre of the view and the next goal is marked in green."></canvas>
+<div class="pn top"><b>Repère Teleop Lab</b><a href="https://repererobotics.com/" target="_blank" rel="noopener">repererobotics.com</a></div>
+<div class="pn feed" id="feed"><span>Onboard camera</span></div>
+<div class="pn say" id="say" hidden></div>
+<aside class="pn side" id="side" hidden>
+  <h2 id="s_name"></h2>
+  <div class="rec"><i></i><span id="s_rec">Recording</span></div>
+  <ol class="goals" id="s_goals"></ol>
+  <dl><dt>Speed</dt><dd id="t_v">0.0 m/s</dd><dt>Height</dt><dd id="t_h">0.0 m</dd><dt>Bumps</dt><dd id="t_b">0</dd><dt>Corrections</dt><dd id="t_c">0</dd></dl>
+  <div class="row"><button id="b_end">End run</button><button id="b_switch">Switch robot</button></div>
+</aside>
+<div class="pn pad" id="pad" hidden>
+  <div class="dp"><span></span><button data-k="KeyW" aria-label="Forward">▲</button><span></span><button data-k="KeyA" aria-label="Left">◀</button><button data-k="KeyS" aria-label="Back">▼</button><button data-k="KeyD" aria-label="Right">▶</button></div>
+  <div class="ex"><button data-k="KeyR" id="k_up">Up</button><button data-k="KeyF" id="k_dn">Down</button><button data-k="Space" id="k_act">Grab</button></div>
+  <div class="keys" id="keys"></div>
+</div>
+
+<div class="ov" id="ov_pick"><div class="card">
+  <h1>Drive a robot. See what your driving teaches it.</h1>
+  <p>Most robots today learn from people steering them by remote control. Here you are that person. Each run you drive is recorded, and afterwards the console tells you what your data covers and what it still lacks.</p>
+  <ol class="flow"><li>Pick a robot</li><li>Drive its task</li><li>Review the recording</li><li>Read the capability check</li><li>Collect what is missing</li></ol>
+  <div class="bots" id="bots"></div>
+  <p class="dimp">Five generic body types, not models of any real product. Motion is simplified: the robots follow your commands and collide with the hall, but joints and motors are not simulated.</p>
+</div></div>
+
+<div class="ov" id="ov_rev" hidden><div class="card">
+  <h1 id="v_title"></h1>
+  <div class="two"><div style="display:grid;gap:14px">
+    <dl id="v_stats"></dl>
+    <div><h2>Where the time went</h2><p class="dimp" style="margin:2px 0 8px">Each bar is one part of the task. Red marks the part with the most corrections: the place a learning robot would find hardest to copy.</p><div class="stg" id="v_stg"></div></div>
+    <div id="v_check"></div>
+    <div class="row"><button class="p" id="v_next">Collect what is missing</button><button id="v_again">Run a random task</button><button id="v_pick">Switch robot</button></div>
+  </div>
+  <div><canvas id="map" width="500" height="500"></canvas><p class="cap">Where this robot has been across all your runs. Filled dots are situations your data covers; hollow rings are still missing.</p></div></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const canvas=$('scene');let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){document.body.insertAdjacentHTML('beforeend','<div class="ov"><div class="card"><p>This page needs WebGL, which this browser has turned off.</p></div></div>');throw e}
+renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.autoClear=false;
+const world=new THREE.Scene();world.background=lin('#050607');world.fog=new THREE.Fog(world.background.getHex(),26,70);
+const cam=new THREE.PerspectiveCamera(46,1,.2,200),eye=new THREE.PerspectiveCamera(72,300/190,.12,120);
+world.add(new THREE.HemisphereLight(0xcfe0ee,0x1c2126,.85));
+{const s=new THREE.DirectionalLight(0xfff1dc,1.15);s.position.set(9,22,12);s.castShadow=true;s.shadow.mapSize.set(2048,2048);const c=s.shadow.camera;c.left=c.bottom=-22;c.right=c.top=22;c.far=70;s.shadow.bias=-.0005;world.add(s);
+ for(const[x,z]of[[-8,-8],[8,-8],[-8,8],[8,8]]){const p=new THREE.PointLight(0xffe2b8,.5,26,2);p.position.set(x,7,z);world.add(p)}}
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:lin(c),roughness:.62,metalness:.08},o||{}));
+const mk=(g,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;return q};
+const bx=(w,h,d,m,x,y,z)=>mk(new THREE.BoxGeometry(w,h,d),m,x,y,z),cy=(r,h,m,x,y,z,s=20)=>mk(new THREE.CylinderGeometry(r,r,h,s),m,x,y,z);
+const SHELL=M('#e8e5de'),DARK=M('#22272b',{roughness:.5}),GLOW=new THREE.MeshBasicMaterial({color:0x6df2a6}),STEEL=M('#8b949a',{metalness:.5,roughness:.4}),WOOD=M('#b08a5a'),CONC=M('#3a4045',{roughness:.9}),YEL=M('#f2b632');
+
+/* ================= the hall ================= */
+const HALL=15,OBS=[];
+{const f=mk(new THREE.PlaneGeometry(60,60),M('#15191c',{roughness:.95}));f.rotation.x=-PI/2;world.add(f);const g=new THREE.GridHelper(30,30,0x39424a,0x222a30);g.position.y=.005;world.add(g);
+ for(const[x,z,w,d]of[[0,-15.2,30.8,.4],[0,15.2,30.8,.4],[-15.2,0,.4,30],[15.2,0,.4,30]])world.add(bx(w,1.2,d,CONC,x,.6,z))}
+const solid=(x0,x1,z0,z1,h,m)=>{OBS.push({x0,x1,z0,z1,h});const q=bx(x1-x0,h,z1-z0,m,(x0+x1)/2,h/2,(z0+z1)/2);world.add(q);return q};
+world.add(bx(6,1,6,CONC,10,.5,-10));                                                      /* platform */
+{const r=bx(6.09,.12,4,CONC,4,.44,-10);r.rotation.z=Math.atan(1/6);world.add(r);for(let i=0;i<4;i++)world.add(bx(4,.25*(i+1),.5,CONC,10,.125*(i+1),-5.25-i*.5));
+ for(const z of[-12,-8])world.add(bx(6,.08,.08,YEL,10,1.04,z===-12?-13:-7.04))}
+solid(-6,-4.5,-3,-1.5,1,WOOD);solid(-4.2,-3,-5,-3.6,.8,WOOD);solid(-7.6,-6.2,-5.6,-4,1.2,WOOD);solid(2,3.2,2,3.2,.9,WOOD);
+solid(-11,-10.6,-12,-4,1.4,CONC);solid(-8.9,-8.5,-12,-4,1.4,CONC);                           /* the narrow aisle */
+solid(13.4,14.5,0,6,2.1,STEEL);for(const y of[.75,1.45])world.add(bx(1.14,.05,6.04,DARK,13.95,y,3));
+world.add(bx(2.2,.15,2.2,WOOD,5,.075,6));
+solid(-11.6,-8.4,8.6,10.4,.9,M('#2c3237'));
+const height=(x,z)=>{if(x>=7&&x<=13&&z>=-13&&z<=-7)return 1;if(x>=1&&x<7&&z>=-12&&z<=-8)return(x-1)/6;if(x>=8&&x<=12&&z>-7&&z<=-5)return Math.min(1,Math.ceil((-5-z)/.5)*.25);if(x>3.9&&x<6.1&&z>4.9&&z<7.1)return .15;return 0};
+const free=(x,z,r,y)=>{if(Math.abs(x)>HALL-r||Math.abs(z)>HALL-r)return false;for(const o of OBS)if(y<o.h+.15&&x>o.x0-r&&x<o.x1+r&&z>o.z0-r&&z<o.z1+r)return false;return true};
+
+/* ================= five body types ================= */
+function Rover(){const g=new THREE.Group(),w=[];g.add(bx(.7,.26,.98,SHELL,0,.38,0),bx(.56,.06,.8,DARK,0,.54,0),cy(.035,.42,DARK,0,.78,.3),bx(.24,.13,.16,SHELL,0,1.02,.3),bx(.12,.05,.02,GLOW,0,1.02,.385));
+  for(const[x,z]of[[.43,.28],[-.43,.28],[.43,-.3],[-.43,-.3]]){const q=cy(.2,.12,DARK,x,.2,z);q.rotation.z=PI/2;g.add(q);w.push(q)}return{g,anim:(s,dt)=>w.forEach(q=>q.rotation.x+=s.v*dt/.2)}}
+function Dog(){const g=new THREE.Group(),L=[];g.add(bx(.32,.22,.86,SHELL,0,.6,0),bx(.2,.17,.24,SHELL,0,.68,.52),bx(.14,.05,.02,GLOW,0,.7,.645),bx(.26,.04,.5,DARK,0,.73,-.05));
+  [[.2,.32,0],[-.2,.32,PI],[.2,-.32,PI],[-.2,-.32,0]].forEach(([x,z,ph])=>{const h=new THREE.Group();h.position.set(x,.52,z);h.add(bx(.075,.52,.075,DARK,0,-.26,0));g.add(h);L.push([h,ph])});let p=0;
+  return{g,anim:(s,dt)=>{const a=Math.min(1,Math.abs(s.v)/1.2+Math.abs(s.w)*.25);p+=dt*(5+Math.abs(s.v)*3);L.forEach(([h,ph])=>h.rotation.x=Math.sin(p+ph)*.6*a)}}}
+function Human(){const g=new THREE.Group(),L=[],A=[];g.add(bx(.42,.56,.24,SHELL,0,1.2,0),bx(.34,.14,.2,DARK,0,.9,0),bx(.22,.24,.22,SHELL,0,1.64,0),bx(.18,.07,.02,GLOW,0,1.66,.115));
+  for(const s of[-1,1]){const h=new THREE.Group();h.position.set(s*.12,.9,0);h.add(bx(.13,.9,.15,DARK,0,-.45,0));g.add(h);L.push(h);const a=new THREE.Group();a.position.set(s*.28,1.43,0);a.add(bx(.1,.6,.1,SHELL,0,-.3,0));g.add(a);A.push(a)}let p=0;
+  return{g,anim:(s,dt)=>{const a=Math.min(1,Math.abs(s.v)/1+Math.abs(s.w)*.2);p+=dt*(4+Math.abs(s.v)*3);L.forEach((h,i)=>h.rotation.x=Math.sin(p+i*PI)*.55*a);A.forEach((h,i)=>h.rotation.x=s.carry?-1.25:Math.sin(p+(1-i)*PI)*.4*a)}}}
+function Drone(){const g=new THREE.Group(),R=[],b=new THREE.Group();g.add(b);b.add(bx(.3,.1,.42,SHELL),bx(.1,.06,.02,GLOW,0,-.02,.22));for(const a of[PI/4,-PI/4]){const q=bx(.95,.03,.06,DARK);q.rotation.y=a;b.add(q)}
+  const rm=new THREE.MeshBasicMaterial({color:0xdfe6ea,transparent:true,opacity:.35});for(const[x,z]of[[.33,.33],[-.33,.33],[.33,-.33],[-.33,-.33]]){const q=mk(new THREE.CylinderGeometry(.22,.22,.012,20),rm,x,.06,z);q.castShadow=false;b.add(q);R.push(q)}
+  return{g,anim:(s,dt)=>{b.rotation.x=cl(s.v*.07,-.35,.35);b.rotation.z=cl(-s.w*.12,-.3,.3);R.forEach(q=>q.rotation.y+=dt*40)}}}
+const AB=[-10,1.15,10.1],L1=1,L2=.9;
+function Arm(){const g=new THREE.Group();g.position.set(AB[0],.9,AB[2]);g.add(cy(.2,.25,DARK,0,.125,0));const yaw=new THREE.Group();yaw.position.y=.25;g.add(yaw);
+  const a=new THREE.Group(),b=new THREE.Group(),w=new THREE.Group();yaw.add(cy(.11,.26,SHELL,0,0,0).rotateX(PI/2),a);a.add(bx(L1,.12,.12,SHELL,L1/2,0,0),b);b.position.x=L1;b.add(cy(.09,.2,DARK,0,0,0).rotateX(PI/2),bx(L2,.09,.09,SHELL,L2/2,0,0),w);w.position.x=L2;
+  const f1=bx(.025,.14,.07,DARK,0,-.11,0),f2=f1.clone();w.add(bx(.1,.08,.1,DARK,0,-.02,0),f1,f2,bx(.04,.02,.04,GLOW,0,.03,0));
+  return{g,pose:(t,open)=>{const dx=t.x-AB[0],dz=t.z-AB[2],r=Math.hypot(dx,dz),yy=t.y+.14-AB[1],D=cl(Math.hypot(r,yy),.25,L1+L2-.01),p=Math.atan2(yy,r)+Math.acos(cl((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1)),e=-(PI-Math.acos(cl((L1*L1+L2*L2-D*D)/(2*L1*L2),-1,1)));
+    yaw.rotation.y=Math.atan2(-dz,dx);a.rotation.z=p;b.rotation.z=e;w.rotation.z=-(p+e);const o=open?.075:.05;f1.position.x=o;f2.position.x=-o}}}
+
+/* ================= robots, tasks and the situations each task can cover ================= */
+const BOT={
+ arm:{n:'Robot arm',job:'Sorting',d:'Fixed to a bench. Precise, but can only reach what is in front of it.',K:3,act:'Grab',keys:'W A S D slide the gripper, R and F raise and lower it, Space grabs and lets go.',
+  S:['far left','left, close','centre left, far','centre left, close','centre right, far','centre right, close','right, close','far right'].map(n=>'block from the '+n+' of the bench')},
+ rover:{n:'Wheeled robot',job:'Delivery',d:'Fast and steady on flat floors and ramps. Stairs stop it.',K:3,spec:[2.4,2.3,.07,.48],keys:'W and S drive, A and D steer.',
+  S:['on the platform','by the north wall','behind the crates','in the narrow aisle','in the far corner','in the loading bay'].map(n=>'pad '+n),P:[[10,-10],[-2,-13],[-6.6,-7.4],[-9.75,-8],[-13,-13],[9,10]]},
+ dog:{n:'Four-legged robot',job:'Inspection',d:'Walks on legs, so stairs and rough ground are open to it.',K:3,spec:[2.6,2.4,.3,.45],keys:'W and S walk, A and D turn. It can take the stairs.',
+  S:['at the top of the stairs','at the far edge of the platform','behind the crates','deep in the narrow aisle','beside the shelf','in the far corner'].map(n=>'checkpoint '+n),P:[[10,-8],[12.2,-12.2],[-6.6,-7.4],[-9.75,-10.5],[12.3,7.6],[-13,-13]]},
+ human:{n:'Humanoid',job:'Shelf stocking',d:'Walks and carries. Slower, but it can pick a box up and put it on a shelf.',K:2,spec:[1.6,1.9,.3,.36],act:'Pick up',keys:'W and S walk, A and D turn, Space picks up a box or puts it on the shelf.',
+  S:[],SP:[[4.5,5.5],[5.5,5.5],[4.5,6.5],[5.5,6.5]],BAY:[[12.7,1],[12.7,3],[12.7,5]]},
+ drone:{n:'Drone',job:'Fly-through',d:'Goes anywhere in the air, but carries almost nothing.',K:3,spec:[4,2.2,9,.4],keys:'W and S fly forward and back, A and D turn, R and F climb and descend.',
+  S:['low, over the crates','high, over the platform','mid height, by the north wall','low, inside the aisle','high, in the centre','mid height, by the shelf','low, in the loading bay','high, in the far corner'].map(n=>'ring '+n),P:[[-5,1.5,-2.2],[10,4,-10],[-2,2.6,-12],[-9.75,1.3,-8],[0,4.5,0],[11,2.5,3],[8,1.3,10],[-12,4,-12]]}};
+{const sp=['front-left','front-right','back-left','back-right'],by=['A','B','C'];for(let i=0;i<4;i++)for(let j=0;j<3;j++)BOT.human.S.push('box from the '+sp[i]+' of the pallet to bay '+by[j])}
+const MODEL={arm:Arm(),rover:Rover(),dog:Dog(),human:Human(),drone:Drone()};for(const k in MODEL){world.add(MODEL[k].g);MODEL[k].g.visible=false}MODEL.arm.g.visible=true;
+const SEC=[-60,-43,-26,-9,9,26,43,60].map((a,i)=>{const r=i%2?.75:1.15,t=a*PI/180;return[AB[0]+Math.sin(t)*r,AB[2]-Math.cos(t)*r]}),TRAY=[-8.75,9.95];
+world.add(bx(.56,.03,.44,DARK,TRAY[0],.915,TRAY[1]));for(const[dx,dz,w,d]of[[0,.22,.56,.02],[0,-.22,.56,.02],[.28,0,.02,.44],[-.28,0,.02,.44]])world.add(bx(w,.07,d,STEEL,TRAY[0]+dx,.95,TRAY[1]+dz));
+const props=new THREE.Group();world.add(props);
+const beam=mk(new THREE.CylinderGeometry(.5,.5,7,24,1,true),new THREE.MeshBasicMaterial({color:0x6df2a6,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));beam.castShadow=false;world.add(beam);
+
+const data={};for(const k in BOT)data[k]={eps:[],cov:new Set(),heat:new Float32Array(1600)};
+let bot=null,st=null,ep=null,mode='pick';
+const K={},act={now:false};
+const pick=(n,k,pref)=>{const all=[...Array(n).keys()],a=pref?all.filter(i=>pref(i)):[],b=all.filter(i=>!a.includes(i));const sh=q=>q.sort(()=>Math.random()-.5);return sh(a).concat(sh(b)).slice(0,k)};
+
+function start(kind,directed){bot=kind;const B=BOT[kind],D=data[kind];mode='drive';for(const k in MODEL)MODEL[k].g.visible=k===kind||k==='arm';while(props.children.length)props.remove(props.children[0]);
+  st={x:0,y:0,z:10,th:PI,v:0,w:0,vy:0,carry:null,bumpT:0,open:true,t:{x:AB[0],y:1.25,z:AB[2]-.9}};if(kind==='drone')st.y=1.2;
+  const miss=directed?i=>!D.cov.has(i):null,goals=[];
+  if(kind==='arm'){pick(8,3,miss).forEach((s,n)=>{const m=bx(.13,.13,.13,M(['#F0562B','#f2b632','#4aa3ff'][n]),SEC[s][0],.965,SEC[s][1]);props.add(m);goals.push({k:'grasp',m,sit:s,l:'Grab the '+B.S[s]},{k:'drop',m,sit:s,l:'Carry it to the tray'})})}
+  else if(kind==='human'){const sp=pick(4,2),used=[];for(const s of sp){const cand=pick(3,3,miss?j=>!D.cov.has(s*3+j):null),j=cand[0],m=bx(.42,.32,.32,WOOD,B.SP[s][0],.31,B.SP[s][1]);props.add(m);goals.push({k:'pick',m,sit:s*3+j,p:[B.SP[s][0],.15,B.SP[s][1]],l:'Pick up the box at the '+['front-left','front-right','back-left','back-right'][s]+' of the pallet'},{k:'place',m,sit:s*3+j,bay:j,p:[B.BAY[j][0],0,B.BAY[j][1]],l:'Put it on the shelf, bay '+'ABC'[j]})}
+    B.BAY.forEach(([x,z],j)=>{const t=mk(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({color:0x6df2a6,transparent:true,opacity:.18}),x,.02,z);t.rotation.x=-PI/2;t.castShadow=false;props.add(t)})}
+  else pick(B.P.length,B.K,miss).forEach(s=>{const p=B.P[s],pos=kind==='drone'?p:[p[0],height(p[0],p[1]),p[1]];let m;if(kind==='drone'){m=mk(new THREE.TorusGeometry(.9,.06,10,40),new THREE.MeshBasicMaterial({color:0x6df2a6}),pos[0],pos[1],pos[2]);m.rotation.y=Math.atan2(pos[0],pos[2])}
+      else{m=mk(new THREE.RingGeometry(.55,.75,40),new THREE.MeshBasicMaterial({color:0x6df2a6,side:THREE.DoubleSide}),pos[0],pos[1]+.03,pos[2]);m.rotation.x=-PI/2}m.castShadow=false;props.add(m);goals.push({k:'go',m,sit:s,p:pos,l:(kind==='drone'?'Fly through the ':kind==='dog'?'Walk to the ':'Drive to the ')+B.S[s]})});
+  ep={kind,directed:!!directed,t:0,dist:0,bumps:0,corr:0,frames:[],goals,gi:0,stages:goals.map(g=>({l:g.l,t:0,corr:0,bumps:0})),ls:[0,0,0],acc:0,ok:false};
+  $('ov_pick').hidden=$('ov_rev').hidden=true;$('side').hidden=$('pad').hidden=$('say').hidden=false;$('s_name').textContent=B.n+': '+B.job;$('keys').textContent=B.keys;
+  $('k_up').hidden=$('k_dn').hidden=!(kind==='arm'||kind==='drone');$('k_act').hidden=!B.act;$('k_act').textContent=B.act||'';goalList();camSnap=true}
+function goalList(){$('s_goals').innerHTML=ep.goals.map((g,i)=>`<li class="${i<ep.gi?'done':i===ep.gi?'now':''}">${g.l}</li>`).join('');const g=ep.goals[ep.gi];if(g)$('say').innerHTML=g.l+'<small id="say2"></small>';
+  ep.goals.forEach((q,i)=>{if(q.k==='go'){q.m.visible=i>=ep.gi;q.m.material.opacity=1;q.m.material.transparent=true;q.m.material.opacity=i===ep.gi?1:.25}})}
+function done(){const g=ep.goals[ep.gi];ep.gi++;if(g.k!=='grasp'&&g.k!=='pick')ep.sits=(ep.sits||[]).concat(g.sit);if(ep.gi>=ep.goals.length){ep.ok=true;finish()}else goalList()}
+function finish(){const D=data[bot];mode='review';if(ep.ok||ep.sits)for(const s of ep.sits||[])D.cov.add(s);D.eps.push(ep);review()}
+
+/* ================= one step of driving ================= */
+const tv=new THREE.Vector3();
+function drive(dt){const B=BOT[bot],f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),tr=(K.KeyA||K.ArrowLeft?1:0)-(K.KeyD||K.ArrowRight?1:0),up=(K.KeyR?1:0)-(K.KeyF?1:0),S=ep.stages[ep.gi],g=ep.goals[ep.gi],press=act.now;act.now=false;
+  [f,tr,up].forEach((c,i)=>{if(c&&ep.ls[i]&&c!==ep.ls[i]){ep.corr++;S.corr++}if(c)ep.ls[i]=c});
+  let px=st.x,py=st.y,pz=st.z;
+  if(bot==='arm'){const t=st.t,sp=.85*dt;t.x+=-tr*sp;t.z+=-f*sp;t.y+=up*sp;t.y=cl(t.y,.98,2.3);let dx=t.x-AB[0],dz=t.z-AB[2],r=Math.hypot(dx,dz);const yy=t.y+.14-AB[1],rm=Math.sqrt(Math.max(.01,(L1+L2-.03)**2-yy*yy));if(r>rm){t.x=AB[0]+dx/r*rm;t.z=AB[2]+dz/r*rm}if(r<.4){t.x=AB[0]+dx/(r||1)*.4;t.z=AB[2]+dz/(r||1)*.4}if(t.z>AB[2]-.2)t.z=AB[2]-.2;
+    MODEL.arm.pose(t,st.open);st.v=Math.hypot(f,tr,up)*.85;px=t.x;py=t.y;pz=t.z;
+    if(st.carry){st.carry.position.set(t.x,t.y-.02,t.z)}
+    if(press){if(st.carry){const m=st.carry,inT=Math.abs(t.x-TRAY[0])<.26&&Math.abs(t.z-TRAY[1])<.2;m.position.y=inT?.99:.965;st.carry=null;st.open=true;if(inT){m.position.x=TRAY[0]+(ep.gi-2)*.07;done()}else{ep.gi--;goalList()}}
+      else if(g&&g.k==='grasp'&&tv.set(t.x,t.y-.02,t.z).distanceTo(g.m.position)<.17){st.carry=g.m;st.open=false;done()}else flash('Lower the gripper onto the block first')}}
+  else{const[mv,mw,step,rad]=B.spec;st.v+=(f*mv-st.v)*Math.min(1,dt*(bot==='drone'?2.5:5));st.w+=(tr*mw-st.w)*Math.min(1,dt*7);st.th+=st.w*dt;
+    const nx=st.x+Math.sin(st.th)*st.v*dt,nz=st.z+Math.cos(st.th)*st.v*dt;let hit=false;
+    if(bot==='drone'){st.vy+=(up*2.6-st.vy)*Math.min(1,dt*4);const ny=cl(st.y+st.vy*dt,.3,6.5),ok=(x,z,y)=>free(x,z,rad,y-.25)&&y>height(x,z)+.28;if(ok(nx,st.z,ny))st.x=nx;else hit=true;if(ok(st.x,nz,ny))st.z=nz;else hit=true;if(ok(st.x,st.z,ny))st.y=ny;else st.vy=0}
+    else{const ok=(x,z)=>free(x,z,rad,st.y)&&height(x,z)-st.y<=step;if(ok(nx,st.z))st.x=nx;else hit=true;if(ok(st.x,nz))st.z=nz;else hit=true;const h=height(st.x,st.z);st.y+=(h-st.y)*Math.min(1,dt*10)}
+    st.bumpT-=dt;if(hit&&Math.abs(st.v)>.5&&st.bumpT<0){ep.bumps++;S.bumps++;st.bumpT=.8;st.v*=-.25;flash(bot==='rover'&&height(nx,nz)-st.y>step?'Wheels cannot climb a step. Take the ramp.':'Bump')}
+    const m=MODEL[bot];m.g.position.set(st.x,st.y,st.z);m.g.rotation.y=st.th;m.anim(st,dt);
+    if(st.carry)st.carry.position.set(st.x+Math.sin(st.th)*.42,st.y+1.12,st.z+Math.cos(st.th)*.42),st.carry.rotation.y=st.th;
+    if(g&&g.k==='go'&&Math.hypot(st.x-g.p[0],st.y-g.p[1]+(bot==='drone'?0:0),st.z-g.p[2])<(bot==='drone'?.85:.8))done();
+    if(press&&bot==='human'&&g){const d=Math.hypot(st.x-g.p[0],st.z-g.p[2]);if(g.k==='pick'){if(d<1.5){st.carry=g.m;done()}else flash('Walk closer to the box')}else if(d<1.3){g.m.position.set(13.95,.94,g.p[2]);g.m.rotation.y=0;st.carry=null;done()}else flash('Carry it to the green square by the shelf')}}
+  if(mode!=='drive')return;
+  ep.dist+=Math.hypot(px-(ep.lp?ep.lp[0]:px),py-(ep.lp?ep.lp[1]:py),pz-(ep.lp?ep.lp[2]:pz));ep.lp=[px,py,pz];ep.t+=dt;S.t+=dt;ep.acc+=dt;
+  if(ep.acc>=.1){ep.acc=0;ep.frames.push([+ep.t.toFixed(2),+px.toFixed(3),+py.toFixed(3),+pz.toFixed(3),+st.th.toFixed(3),f,tr,up,st.carry?1:0]);
+    const H=data[bot].heat,[u,v]=bot==='arm'?[(px+11.6)/3.2,(pz-8.6)/1.8]:[(px+15)/30,(pz+15)/30];H[cl(v*40|0,0,39)*40+cl(u*40|0,0,39)]++}
+  const cur=ep.goals[ep.gi];if(cur){const p=cur.k==='grasp'?cur.m.position:cur.k==='drop'?{x:TRAY[0],y:1,z:TRAY[1]}:{x:cur.p[0],y:cur.p[1],z:cur.p[2]};beam.visible=bot!=='drone';beam.position.set(p.x,p.y+3.5,p.z);beam.scale.set(bot==='arm'?.18:cur.k==='go'?1.3:1,1,bot==='arm'?.18:cur.k==='go'?1.3:1);
+    const d=Math.hypot(px-p.x,pz-p.z),s2=$('say2');if(s2&&!flashT)s2.textContent=d.toFixed(1)+' m away'}}
+let flashT=0;function flash(t){const s=$('say2');if(s){s.textContent=t;flashT=1.4}}
+
+/* ================= review, and the capability check ================= */
+function check(){const B=BOT[bot],D=data[bot],n=B.S.length,miss=[...Array(n).keys()].filter(i=>!D.cov.has(i)),okN=D.eps.filter(e=>e.ok).length;
+  let worst=null;for(const e of D.eps)for(const s of e.stages)if(!worst||s.corr>worst.corr)worst=s;
+  const q1=miss.length?`Your runs cover <b>${n-miss.length} of ${n}</b> situations this robot can meet in the hall. It has never been shown:<ul>${miss.slice(0,4).map(i=>'<li>the '+B.S[i]+'</li>').join('')}${miss.length>4?'<li>and '+(miss.length-4)+' more</li>':''}</ul>`:`Your runs cover all <b>${n}</b> situations in the hall.`;
+  const rec=[];miss.slice(0,3).forEach(i=>rec.push('One clean run of the '+B.S[i]));if(worst&&worst.corr>=3)rec.push('A smoother repeat of “'+worst.l+'”, which took '+worst.corr+' corrections');if(!rec.length)rec.push('Nothing urgent. More repeats would only add what the data already has.');
+  const cov=(n-miss.length)/n,q3=okN<3?'Nowhere yet. With fewer than three finished runs, training would only memorise them. Collect first.':cov<.6?'Hold the training budget. Demonstrating the missing situations is cheaper than hoping training will guess them.':'Train now. Coverage is broad, so spend on the weakest part: '+(worst?'“'+worst.l+'”.':'none stands out.');
+  return`<div class="q"><h3>What is this robot missing?</h3><div>${q1}</div></div><div class="q"><h3>What data should you collect next?</h3><ul>${rec.map(r=>'<li>'+r+'</li>').join('')}</ul></div><div class="q"><h3>Where should the compute go?</h3><div>${q3}</div></div>
+  <p class="dimp">This check is a small rule-based stand-in, run on your own driving. Answering these three questions for real robot teams is what <a href="https://repererobotics.com/" target="_blank" rel="noopener">Repère’s Capability Intelligence</a> is built for.</p>`}
+function review(){const B=BOT[bot],D=data[bot],e=ep;$('side').hidden=$('pad').hidden=$('say').hidden=true;beam.visible=false;$('ov_rev').hidden=false;
+  $('v_title').textContent=e.ok?'Run saved. Task complete.':'Run saved, task not finished.';
+  $('v_stats').innerHTML=[['Robot',B.n],['Time',e.t.toFixed(1)+' s'],['Distance',e.dist.toFixed(1)+' m'],['Samples recorded',e.frames.length+' at 10 per second'],['Bumps',e.bumps],['Corrections',e.corr],['Runs with this robot',D.eps.length]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  const mx=Math.max(...e.stages.map(s=>s.t),.1),wc=Math.max(...e.stages.map(s=>s.corr));$('v_stg').innerHTML=e.stages.map(s=>`<div class="${wc>0&&s.corr===wc?'bad':''}"><span>${s.l}</span><span><i style="width:${Math.max(2,s.t/mx*100)}%"></i></span><span>${s.t.toFixed(1)} s, ${s.corr} corr.</span></div>`).join('');
+  $('v_check').innerHTML=check();$('v_next').hidden=D.cov.size>=B.S.length;drawMap()}
+function drawMap(){const c=$('map'),x=c.getContext('2d'),B=BOT[bot],D=data[bot],W=500,arm=bot==='arm',u=p=>arm?[(p[0]+11.6)/3.2*W,(p[1]-8.6)/1.8*W*.56+W*.22]:[(p[0]+15)/30*W,(p[1]+15)/30*W];x.clearRect(0,0,W,W);
+  const mx=Math.max(1,...D.heat),cw=W/40,chh=arm?W*.56/40:cw;for(let j=0;j<40;j++)for(let i=0;i<40;i++){const v=D.heat[j*40+i];if(v){x.fillStyle=`rgba(109,242,166,${.15+.6*Math.log(1+v)/Math.log(1+mx)})`;x.fillRect(i*cw,arm?W*.22+j*chh:j*chh,cw+.5,chh+.5)}}
+  x.strokeStyle='#4a545a';x.lineWidth=2;if(arm)x.strokeRect(1,W*.22,W-2,W*.56);else{for(const o of OBS){const a=u([o.x0,o.z0]),b=u([o.x1,o.z1]);x.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1])}for(const[a,b]of[[[7,-13],[13,-7]],[[1,-12],[7,-8]],[[8,-7],[12,-5]]]){const p=u(a),q=u(b);x.setLineDash([5,4]);x.strokeRect(p[0],p[1],q[0]-p[0],q[1]-p[1]);x.setLineDash([])}}
+  const pts=arm?SEC:bot==='human'?null:B.P.map(p=>bot==='drone'?[p[0],p[2]]:p);x.lineWidth=3;
+  if(pts)pts.forEach((p,i)=>{const[a,b]=u(p);x.beginPath();x.arc(a,b,9,0,7);if(D.cov.has(i)){x.fillStyle='#6DF2A6';x.fill()}else{x.strokeStyle='#EDEBE6';x.stroke()}});
+  else B.SP.forEach((s,i)=>B.BAY.forEach((bay,j)=>{const a=u(s),b=u(bay);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.strokeStyle=D.cov.has(i*3+j)?'#6DF2A6':'rgba(237,235,230,.25)';x.lineWidth=D.cov.has(i*3+j)?3:1.5;x.stroke()}))}
+
+/* ================= controls ================= */
+addEventListener('keydown',e=>{if(mode!=='drive')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat)act.now=true;K[e.code]=true;hl()});
+addEventListener('keyup',e=>{K[e.code]=false;hl()});addEventListener('blur',()=>{for(const k in K)K[k]=false;hl()});
+const hl=()=>document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',!!K[b.dataset.k]));
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k,up=()=>{K[k]=false;hl()};b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(k==='Space')act.now=true;K[k]=true;hl()});b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('keydown',e=>{if(e.code==='Enter'){if(k==='Space')act.now=true}})});
+$('bots').innerHTML=Object.keys(BOT).map(k=>`<button data-b="${k}"><b>${BOT[k].n}</b><em>${BOT[k].job}</em><span>${BOT[k].d}</span></button>`).join('');
+$('bots').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)start(b.dataset.b)});
+const toPick=()=>{mode='pick';$('ov_rev').hidden=$('side').hidden=$('pad').hidden=$('say').hidden=true;$('ov_pick').hidden=false;beam.visible=false};
+$('b_switch').addEventListener('click',toPick);$('v_pick').addEventListener('click',toPick);$('b_end').addEventListener('click',()=>{if(mode==='drive')finish()});
+$('v_next').addEventListener('click',()=>start(bot,true));$('v_again').addEventListener('click',()=>start(bot));
+
+/* ================= cameras and the loop ================= */
+let camSnap=true,last=0,spin=0;const want=new THREE.Vector3(),look=new THREE.Vector3(),lookS=new THREE.Vector3();
+function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+function tick(ts){requestAnimationFrame(tick);const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;
+  if(mode==='drive'){drive(dt);if(flashT>0){flashT-=dt;if(flashT<=0)flashT=0}$('s_rec').textContent='Recording  '+ep.t.toFixed(1)+' s, '+ep.frames.length+' samples';$('t_v').textContent=Math.abs(st.v).toFixed(1)+' m/s';$('t_h').textContent=(bot==='arm'?st.t.y-.9:st.y).toFixed(2)+' m';$('t_b').textContent=ep.bumps;$('t_c').textContent=ep.corr}
+  if(mode==='pick'){spin+=dt*.08;want.set(Math.sin(spin)*24,13,Math.cos(spin)*24);look.set(0,0,-2);MODEL.arm.pose({x:AB[0]+Math.sin(spin*6)*.6,y:1.4,z:AB[2]-1},true)}
+  else if(bot==='arm'){want.set(AB[0]+1.9,2.75,AB[2]+1.7);look.set(AB[0]+.25,.95,AB[2]-.75)}
+  else if(st){const D=bot==='human'?5.2:bot==='drone'?6:4.8;want.set(st.x-Math.sin(st.th)*D,st.y+(bot==='drone'?2.2:3),st.z-Math.cos(st.th)*D);look.set(st.x+Math.sin(st.th)*1.5,st.y+.8,st.z+Math.cos(st.th)*1.5)}
+  if(camSnap){cam.position.copy(want);lookS.copy(look);camSnap=false}else{cam.position.lerp(want,Math.min(1,dt*3.5));lookS.lerp(look,Math.min(1,dt*5))}cam.lookAt(lookS);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.clear();renderer.render(world,cam);
+  const fe=$('feed');if(mode==='drive'&&st){fe.hidden=false;const r=fe.getBoundingClientRect();
+    if(bot==='arm'){eye.position.set(st.t.x,st.t.y+.42,st.t.z+.05);eye.up.set(0,0,-1);eye.lookAt(st.t.x,0,st.t.z)}else{eye.up.set(0,1,0);const hh={rover:1.02,dog:.72,human:1.66,drone:-.06}[bot],fw={rover:.42,dog:.68,human:.16,drone:.26}[bot];eye.position.set(st.x+Math.sin(st.th)*fw,st.y+hh,st.z+Math.cos(st.th)*fw);eye.lookAt(st.x+Math.sin(st.th)*6,st.y+hh-(bot==='drone'?2:.9),st.z+Math.cos(st.th)*6)}
+    eye.aspect=r.width/r.height;eye.updateProjectionMatrix();const y=innerHeight-r.bottom;renderer.setScissorTest(true);renderer.setScissor(r.left,y,r.width,r.height);renderer.setViewport(r.left,y,r.width,r.height);renderer.clear();MODEL[bot].g.visible=false;renderer.render(world,eye);MODEL[bot].g.visible=true}else fe.hidden=true}
+requestAnimationFrame(tick);
+window.__tl={start,key:(k,v)=>{K[k]=v},act:()=>{act.now=true},state:()=>({mode,bot,gi:ep&&ep.gi,n:ep&&ep.goals.length,x:st&&st.x,y:st&&st.y,z:st&&st.z,th:st&&st.th,t:st&&st.t,goal:ep&&ep.goals[ep.gi]&&(ep.goals[ep.gi].p||ep.goals[ep.gi].m.position.toArray()),k:ep&&ep.goals[ep.gi]&&ep.goals[ep.gi].k,bumps:ep&&ep.bumps,cov:bot&&data[bot].cov.size}),warp:(x,y,z,th)=>{if(bot==='arm'){st.t.x=x;st.t.y=y;st.t.z=z}else{st.x=x;st.y=y;st.z=z;if(th!=null)st.th=th}},end:()=>finish()};
+}
+</script>
+<a class="envback" href="../index.html">← Envision</a>
+<style>.envback{position:fixed;z-index:50;left:0;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;background:#0A0A0A;color:#D6FF00;font:600 13px/1 Geist,system-ui,sans-serif;text-decoration:none;padding:12px 7px;border-radius:10px 0 0 10px;letter-spacing:.02em}.envback:hover{background:#FF1F8F;color:#0A0A0A}.envback:focus-visible{outline:3px solid #D6FF00;outline-offset:2px}</style>
+</body>
+</html>
