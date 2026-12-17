@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Courier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a toy city in the clouds, with a lab notebook open beside it
+   IDEA   you drive a little courier between floating plazas; beside the game, three instruments read what a machine would make of it
+   COLOUR teal sky #4E9C9E to #BFE1D2, coral #F2775A, cream stone #F4EEE2, sunflower #F5A623, palm #2F7D5B, navy ink #1D2A5C
+   TYPE   Bodoni Moda italic for the title and the big figures; Geist for reading
+   LAYOUT the city fills the screen; title and current job top-left; a column of three instruments on the right; drive pad bottom-centre */
+:root{--ink:#1D2A5C;--cream:#F4EEE2;--coral:#F2775A;--sun:#F5A623;--teal:#2F8C8C;--dim:#4c5a85}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fbdb6;color:var(--ink);font:400 15px/1.45 Geist,Inter,system-ui,sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.card{background:rgba(244,238,226,.95);border-radius:18px;box-shadow:0 18px 40px -22px rgba(29,42,92,.6)}
+.head{position:fixed;z-index:2;left:14px;top:14px;padding:12px 16px 13px;width:min(360px,calc(100vw - 28px))}
+.head h1{margin:0;font:italic 700 36px/.95 "Bodoni Moda",Didot,Georgia,serif;letter-spacing:-.02em}
+.head p{margin:7px 0 0;font-weight:600}.head small{display:block;margin-top:4px;color:var(--dim);font-size:13.5px}
+.side{position:fixed;z-index:2;right:14px;top:14px;bottom:14px;width:340px;display:grid;gap:10px;align-content:start;overflow:auto;padding-bottom:4px}
+.side .card{padding:12px 14px;display:grid;gap:7px}
+h2{margin:0;font-size:16px;font-weight:700}
+h2 small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.three{display:grid;gap:3px;font-size:13.5px}.three b{font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:13px}td{padding:3px 0;border-top:1px solid rgba(29,42,92,.12)}td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#b9bfd0}.dot.ok{background:var(--teal)}.dot.bad{background:var(--coral)}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.views figure{margin:0;display:grid;gap:3px;font-size:12.5px;color:var(--dim)}
+.views canvas{width:100%;aspect-ratio:1;border-radius:8px;image-rendering:pixelated;background:#7fbdb6}
+.tok{display:grid;grid-template-columns:1fr auto auto;gap:2px 12px;font-size:13.5px;align-items:baseline}
+.tok b{font:italic 700 24px/1 "Bodoni Moda",Didot,Georgia,serif;text-align:right}.tok span{color:var(--dim);font-size:12.5px;text-align:right}
+.big{font:italic 700 34px/1 "Bodoni Moda",Didot,Georgia,serif}
+.fine{font-size:12.5px;color:var(--dim);margin:0}
+.pad{position:fixed;z-index:2;left:50%;bottom:14px;transform:translateX(-50%);padding:9px;display:flex;gap:12px;align-items:center}
+.dp{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px);gap:5px}
+button{all:unset;cursor:pointer;box-sizing:border-box;font:600 14px Geist,sans-serif;border-radius:10px;background:var(--ink);color:var(--cream);display:grid;place-items:center;user-select:none;-webkit-user-select:none}
+.dp button{height:40px}button.on{background:var(--coral)}
+button.wide{padding:9px 14px;border-radius:999px;white-space:nowrap}button.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+#tog{display:none}
+@media(max-width:900px){.side{top:auto;left:8px;right:8px;bottom:122px;width:auto;max-height:46vh;display:none}.side.show{display:grid}#tog{display:grid}.head h1{font-size:28px}.head small{display:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="Three white plazas floating in a teal sky, joined by bridges, with palms, giant daisies and coral clouds. A small courier robot drives between them carrying a cup."></canvas>
+<div class="card head"><h1>Cloud Courier</h1><p id="job"></p><small id="tip"></small></div>
+<aside class="side" id="side">
+  <div class="card"><h2>1. What the robot is missing<small>Its picture of how it moves, learned only from this session</small></h2>
+    <div class="three"><div><b>Missing:</b> <span id="q1">everything, so far</span></div><div><b>Collect next:</b> <span id="q2">drive anywhere</span></div><div><b>Compute:</b> <span id="q3"></span></div></div>
+    <table id="cap"></table></div>
+  <div class="card"><h2>2. Tokens a video model would spend<small>Each view cut into 144 patches. Coral marks the patches that changed.</small></h2>
+    <div class="views"><figure><canvas id="v_ego" width="192" height="192"></canvas>From the robot</figure><figure><canvas id="v_wld" width="192" height="192"></canvas>Fixed to the world</figure></div>
+    <div class="tok"><div>Every patch, every frame</div><b>144</b><span>per frame</span>
+      <div>Only what changed, from the robot</div><b id="t_e">0</b><span id="x_e"></span>
+      <div>Only what changed, fixed to the world</div><b id="t_w">0</b><span id="x_w"></span></div></div>
+  <div class="card"><h2>3. Imagination against reality<small>The dotted trail is where the robot’s model expects to be over the next 1.5 seconds</small></h2>
+    <div style="display:flex;gap:14px;align-items:baseline"><div class="big" id="err">–</div><div>metres off, one second ahead</div></div>
+    <p class="fine" id="rec"></p></div>
+  <p class="fine" style="padding:0 4px;color:#12304a">Real: the game, the recording, the patch counts, and a small network that learns the robot’s motion as you play. Not here yet: a model that generates the picture itself. The token numbers count patches that changed; they are not from a trained video model.</p>
+</aside>
+<div class="card pad"><div class="dp"><span></span><button data-k="KeyW" aria-label="Forward">▲</button><span></span><button data-k="KeyA" aria-label="Left">◀</button><button data-k="KeyS" aria-label="Back">▼</button><button data-k="KeyD" aria-label="Right">▶</button></div>
+  <div style="display:grid;gap:6px"><button class="wide alt" id="auto" aria-pressed="true">Autopilot on</button><button class="wide" id="tog">Instruments</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),lin=c=>new THREE.Color(c).convertSRGBToLinear();
+/* ================= the city: three plazas, three bridges (true rules of the game) ================= */
+const DT=.05,PLZ=[{n:'Home plaza',x:0,z:0,r:4.2,zone:0},{n:'Tower plaza',x:14,z:-3,r:3.7,zone:0},{n:'the Meadow',x:5.5,z:-13,r:3.9,zone:2}],BR=[{a:0,b:1,zone:1},{a:1,b:2,zone:3},{a:2,b:0,zone:3}],BW=1.2;
+for(const b of BR){const A=PLZ[b.a],B=PLZ[b.b],L=Math.hypot(B.x-A.x,B.z-A.z);Object.assign(b,{ax:A.x,az:A.z,dx:(B.x-A.x)/L,dz:(B.z-A.z)/L,L})}
+const WIND=[BR[0].dz*-.7,BR[0].dx*.7],ZN=['on a plaza','on the windy bridge','in the meadow','on a calm bridge'];
+const seg=(b,x,z)=>{const u=cl((x-b.ax)*b.dx+(z-b.az)*b.dz,0,b.L);return[u,Math.hypot(x-b.ax-b.dx*u,z-b.az-b.dz*u)]};
+function zoneAt(x,z,m=0){for(const p of PLZ)if(Math.hypot(x-p.x,z-p.z)<p.r-m)return p.zone;for(const b of BR)if(seg(b,x,z)[1]<BW-m)return b.zone;return-1}
+const plazaOf=(x,z)=>PLZ.findIndex(p=>Math.hypot(x-p.x,z-p.z)<p.r),padOf=i=>[PLZ[i].x-1.3,PLZ[i].z+1.1];
+const R={x:0,z:1.5,th:PI/2,v:0,w:0,carry:false},JOB={from:1,to:2,n:0};
+function stepTrue(f,t){const zone=zoneAt(R.x,R.z),mult=(R.carry?.7:1)*(zone===2?.55:1);R.v+=(f*2.6*mult-R.v)*Math.min(1,DT*4);R.w+=(t*2.4*(R.carry?.75:1)-R.w)*Math.min(1,DT*8);R.th+=R.w*DT;
+  let nx=R.x+Math.sin(R.th)*R.v*DT,nz=R.z+Math.cos(R.th)*R.v*DT;if(zone===1){nx+=WIND[0]*DT;nz+=WIND[1]*DT}
+  if(zoneAt(nx,nz,.4)>=0){R.x=nx;R.z=nz}else if(zoneAt(nx,R.z,.4)>=0)R.x=nx;else if(zoneAt(R.x,nz,.4)>=0)R.z=nz;else R.v*=-.2;
+  const[px,pz]=padOf(R.carry?JOB.to:JOB.from);if(Math.hypot(R.x-px,R.z-pz)<.9){if(R.carry){R.carry=false;JOB.n++;JOB.from=JOB.to;do{JOB.to=Math.random()*3|0}while(JOB.to===JOB.from);const nf=(JOB.from+1+(Math.random()*2|0))%3;JOB.from=nf;if(JOB.to===nf)JOB.to=(nf+1)%3}else R.carry=true;jobText()}}
+function jobText(){$('job').textContent=R.carry?'Carry the cup to '+PLZ[JOB.to].n+'.':'Fetch a cup from '+PLZ[JOB.from].n+'.';$('tip').textContent=JOB.n+' delivered. Arrow keys or W A S D to drive; the wind on one bridge and the meadow flowers change how the robot moves.'}
+function pilot(){const tp=R.carry?JOB.to:JOB.from,here=plazaOf(R.x,R.z);let ax,az;const[px,pz]=padOf(tp);
+  if(here===tp){ax=px;az=pz}else{let b=null,best=1e9;for(const q of BR){if(!((q.a===tp||q.b===tp)))continue;const d=seg(q,R.x,R.z)[1]+(here>=0&&q.a!==here&&q.b!==here?50:0);if(d<best){best=d;b=q}}
+    const fwd=b.b===tp,u=seg(b,R.x,R.z)[0],u2=cl(u+(fwd?2.4:-2.4),0,b.L);ax=b.ax+b.dx*u2;az=b.az+b.dz*u2;if(zoneAt(R.x,R.z)===1){ax-=WIND[0]*1.1;az-=WIND[1]*1.1}}
+  let d=Math.atan2(ax-R.x,az-R.z)-R.th;d=Math.atan2(Math.sin(d),Math.cos(d));return[Math.abs(d)<1.1?1:.25,cl(d*2-R.w*.1,-1,1)]}
+
+/* ================= the robot's own model of how it moves: a small network that learns while you play ================= */
+const NI=11,NH=48,NO=4,OS=[.13,.13,.12,.5],rn=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random());
+const mkW=(a,b)=>{const w=new Float32Array(a*b),s=Math.sqrt(2/a);for(let i=0;i<w.length;i++)w[i]=rn()*s;return w},P=[mkW(NI,NH),mkW(NH,NH),mkW(NH,NO),new Float32Array(NH),new Float32Array(NH),new Float32Array(NO)],G=P.map(p=>new Float32Array(p.length)),Mo=P.map(p=>new Float32Array(p.length)),Ve=P.map(p=>new Float32Array(p.length));
+const BUF=[],h1=new Float32Array(NH),h2=new Float32Array(NH),out=new Float32Array(NO),d=new Float32Array(NO),d2=new Float32Array(NH),d1=new Float32Array(NH);let adamT=0,loss=0;
+const feat=(s,f,t,zone,x)=>{x[0]=s.v/2.6;x[1]=s.w/2.4;x[2]=f;x[3]=t;x[4]=s.carry?1:0;x[5]=Math.sin(s.th);x[6]=Math.cos(s.th);for(let i=0;i<4;i++)x[7+i]=zone===i?1:0;return x};
+function fwd(x){const[W0,W1,W2,b0,b1,b2]=P;for(let q=0;q<NH;q++){let a=b0[q];for(let p=0;p<NI;p++)a+=x[p]*W0[p*NH+q];h1[q]=a>0?a:0}for(let q=0;q<NH;q++){let a=b1[q];for(let p=0;p<NH;p++)a+=h1[p]*W1[p*NH+q];h2[q]=a>0?a:0}for(let q=0;q<NO;q++){let a=b2[q];for(let p=0;p<NH;p++)a+=h2[p]*W2[p*NO+q];out[q]=a}return out}
+function learn(steps){if(BUF.length<64)return;const[W0,W1,W2]=P,[g0,g1,g2,gb0,gb1,gb2]=G,bs=48;for(let s=0;s<steps;s++){for(const g of G)g.fill(0);let L=0;
+    for(let b=0;b<bs;b++){const e=BUF[Math.random()*BUF.length|0],x=e.x,y=e.y;fwd(x);for(let q=0;q<NO;q++){const r=out[q]-y[q];L+=r*r;d[q]=2*r/(bs*NO);gb2[q]+=d[q]}
+      for(let p=0;p<NH;p++){let a=0;const hp=h2[p],o=p*NO;for(let q=0;q<NO;q++){g2[o+q]+=hp*d[q];a+=W2[o+q]*d[q]}d2[p]=hp>0?a:0;gb1[p]+=d2[p]}
+      for(let p=0;p<NH;p++){let a=0;const hp=h1[p],o=p*NH;for(let q=0;q<NH;q++){g1[o+q]+=hp*d2[q];a+=W1[o+q]*d2[q]}d1[p]=hp>0?a:0;gb0[p]+=d1[p]}
+      for(let p=0;p<NI;p++){const xp=x[p],o=p*NH;for(let q=0;q<NH;q++)g0[o+q]+=xp*d1[q]}}
+    adamT++;const c1=1-Math.pow(.9,adamT),c2=1-Math.pow(.999,adamT);for(let k=0;k<6;k++){const p=P[k],g=G[k],m=Mo[k],v=Ve[k];for(let i=0;i<p.length;i++){m[i]=.9*m[i]+.1*g[i];v[i]=.999*v[i]+.001*g[i]*g[i];p[i]-=1e-3*(m[i]/c1)/(Math.sqrt(v[i]/c2)+1e-8)}}loss=.98*loss+.02*L/(bs*NO)}}
+const fx=new Float32Array(NI);
+function imagine(n,f,t,every,sink){const s={x:R.x,z:R.z,th:R.th,v:R.v,w:R.w,carry:R.carry},zone=Math.max(0,zoneAt(R.x,R.z));for(let i=1;i<=n;i++){const o=fwd(feat(s,f,t,zone,fx));s.x+=o[0]*OS[0];s.z+=o[1]*OS[1];s.th+=o[2]*OS[2];s.v+=o[3]*OS[3];s.w+=(t*2.4-s.w)*.33;if(sink&&i%every===0)sink(i/every-1,s.x,s.z)}return s}
+/* how good is that model in each situation: predict one second ahead, then check when the second has passed */
+const CTX=[];for(let z=0;z<4;z++)for(let c=0;c<2;c++)CTX.push({zone:z,carry:c,n:0,err:0,name:(c?'Carrying, ':'Empty, ')+ZN[z]});
+const PEND=[];let errNow=null,T=0;
+
+/* ================= model's-eye views and the patch count ================= */
+const VW=96,GP=12,PS=8,mkc=()=>{const c=document.createElement('canvas');c.width=c.height=VW;return c.getContext('2d')},cE=mkc(),cW=mkc();let prevE=null,prevW=null;const TOK={std:0,e:0,w:0,ne:0,nw:0,frames:0},chE=new Uint8Array(GP*GP),chW=new Uint8Array(GP*GP);
+function paint(c,ego){c.setTransform(1,0,0,1,0,0);c.fillStyle='#7fbdb6';c.fillRect(0,0,VW,VW);
+  if(ego){c.translate(VW/2,VW*.62);c.scale(8,8);c.rotate(R.th-PI);c.translate(-R.x,-R.z)}else{c.scale(4,4);c.translate(5.2,18)}
+  c.lineCap='butt';c.strokeStyle='#F4EEE2';c.lineWidth=BW*2;for(const b of BR){c.beginPath();c.moveTo(b.ax,b.az);c.lineTo(b.ax+b.dx*b.L,b.az+b.dz*b.L);c.stroke()}
+  for(const p of PLZ){c.fillStyle=p.zone===2?'#bfd9a0':'#F4EEE2';c.beginPath();c.arc(p.x,p.z,p.r,0,7);c.fill()}
+  c.fillStyle='#F5A623';for(let i=0;i<26;i++){const a=i*2.4,r=PLZ[2].r*.86*Math.sqrt((i+.5)/26);c.fillRect(PLZ[2].x+Math.cos(a)*r-.2,PLZ[2].z+Math.sin(a)*r-.2,.4,.4)}
+  c.fillStyle='rgba(255,255,255,.75)';const b=BR[0];for(let i=0;i<5;i++){const u=1.5+i*2.6,s=((T*1.6+i*.37)%1)*2.2-1.1;c.fillRect(b.ax+b.dx*u+WIND[0]*s*1.4-.15,b.az+b.dz*u+WIND[1]*s*1.4-.15,.3,.3)}
+  const[fx_,fz]=padOf(JOB.from),[tx,tz]=padOf(JOB.to);c.lineWidth=.3;c.strokeStyle='#2F8C8C';c.beginPath();c.arc(fx_,fz,.8,0,7);c.stroke();c.strokeStyle='#F2775A';c.beginPath();c.arc(tx,tz,.8,0,7);c.stroke();
+  if(!R.carry){c.fillStyle='#F5A623';c.fillRect(fx_-.3,fz-.3,.6,.6)}
+  c.translate(R.x,R.z);c.rotate(-R.th);c.fillStyle='#F2775A';c.fillRect(-.45,-.55,.9,1.1);c.fillStyle='#1D2A5C';c.fillRect(-.3,.25,.6,.3);if(R.carry){c.fillStyle='#F5A623';c.fillRect(-.22,-.35,.44,.44)}}
+function diff(c,prev,ch){const im=c.getImageData(0,0,VW,VW).data;let n=0;if(prev)for(let gy=0;gy<GP;gy++)for(let gx=0;gx<GP;gx++){let s=0;for(let y=0;y<PS;y++){let o=((gy*PS+y)*VW+gx*PS)*4;for(let x=0;x<PS;x++,o+=4)s+=Math.abs(im[o]-prev[o])+Math.abs(im[o+1]-prev[o+1])+Math.abs(im[o+2]-prev[o+2])}const on=s>120?1:0;ch[gy*GP+gx]=on;n+=on}return[im,n]}
+function show(id,c,ch){const x=$(id).getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(c.canvas,0,0,192,192);x.fillStyle='rgba(242,119,90,.5)';x.strokeStyle='#F2775A';x.lineWidth=1;for(let i=0;i<GP*GP;i++)if(ch[i]){const px=(i%GP)*16,py=(i/GP|0)*16;x.fillRect(px,py,16,16);x.strokeRect(px+.5,py+.5,15,15)}}
+
+/* ================= one step of the game ================= */
+const K={};let auto=true;
+function sim(){T+=DT;let f,t;if(auto)[f,t]=pilot();else{f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0);t=(K.KeyA||K.ArrowLeft?1:0)-(K.KeyD||K.ArrowRight?1:0)}
+  const zone=zoneAt(R.x,R.z),x=Float32Array.from(feat(R,f,t,Math.max(0,zone),fx)),ox=R.x,oz=R.z,oth=R.th,ov=R.v,ctx=CTX[Math.max(0,zone)*2+(R.carry?1:0)];
+  const pr=imagine(20,f,t);PEND.push({due:T+1-1e-6,x:pr.x,z:pr.z,ctx,carry:R.carry});
+  stepTrue(f,t);BUF.push({x,y:Float32Array.of((R.x-ox)/OS[0],(R.z-oz)/OS[1],(R.th-oth)/OS[2],(R.v-ov)/OS[3])});if(BUF.length>30000)BUF.splice(0,5000);ctx.n++;
+  while(PEND.length&&PEND[0].due<=T){const p=PEND.shift(),e=Math.hypot(p.x-R.x,p.z-R.z);if(p.carry===R.carry){p.ctx.err=p.ctx.err?p.ctx.err*.97+e*.03:e;errNow=errNow==null?e:errNow*.9+e*.1}}
+  paint(cE,true);paint(cW,false);let ne,nw;[prevE,ne]=diff(cE,prevE,chE);[prevW,nw]=diff(cW,prevW,chW);if(TOK.frames++>0){TOK.std+=144;TOK.e+=ne;TOK.w+=nw;TOK.ne=ne;TOK.nw=nw}}
+function panel(){const st=c=>c.n<60?0:c.err>.3?1:2,miss=CTX.filter(c=>st(c)<2).sort((a,b)=>st(a)-st(b)||a.n-b.n);
+  $('cap').innerHTML=CTX.map(c=>{const s=st(c);return`<tr><td><span class="dot ${s===2?'ok':s===1?'bad':''}"></span>${c.name}</td><td>${s===0?(c.n?'barely seen':'never seen'):c.err.toFixed(2)+' m off'}</td></tr>`}).join('');
+  $('q1').textContent=miss.length?miss.slice(0,2).map(c=>c.name.toLowerCase()).join('; ')+(miss.length>2?'; and '+(miss.length-2)+' more':''):'nothing obvious. Every situation here is predicted within 30 cm.';
+  $('q2').textContent=miss.length?(miss[0].carry?'carry a cup ':'drive empty ')+ZN[miss[0].zone].replace('on a plaza','around a plaza').replace(/^on |^in /,m=>m==='on '?'across ':'through ')+'.':'more of the same would add little.';
+  $('q3').textContent=BUF.length<64?'waiting for the first few seconds of driving.':'learning from '+BUF.length.toLocaleString('en-US')+' recorded moments, 10 small updates a frame.';
+  const f=Math.max(1,TOK.frames-1),ae=TOK.e/f,aw=TOK.w/f;$('t_e').textContent=ae.toFixed(1);$('t_w').textContent=aw.toFixed(1);$('x_e').textContent=ae>0?(144/ae).toFixed(1)+'× fewer':'';$('x_w').textContent=aw>0?(144/aw).toFixed(1)+'× fewer':'';
+  $('err').textContent=errNow==null?'–':errNow.toFixed(2);$('rec').textContent=BUF.length.toLocaleString('en-US')+' moments recorded, each with the robot’s true position, speed, load and command.';show('v_ego',cE,chE);show('v_wld',cW,chW)}
+
+/* ================= the city in 3D ================= */
+const canvas=$('scene');let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('job').textContent='This page needs WebGL, which this browser has turned off.';throw e}
+renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const world=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,300);
+{const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#3F8F96');g.addColorStop(.55,'#7DBDB4');g.addColorStop(1,'#BFE1D2');x.fillStyle=g;x.fillRect(0,0,4,256);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;world.background=t}
+world.fog=new THREE.Fog(lin('#9fd0c6').getHex(),30,110);world.add(new THREE.HemisphereLight(lin('#cfeee8'),lin('#f3b79c'),.95));
+const sun=new THREE.DirectionalLight(lin('#ffe2c2'),1.25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);{const c=sun.shadow.camera;c.left=c.bottom=-16;c.right=c.top=16;c.far=80}sun.shadow.bias=-.0005;world.add(sun,sun.target);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:lin(c),roughness:.85},o||{})),mk=(g,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;return q};
+const STONE=M('#F4EEE2'),CORAL=M('#F2775A'),SUNF=M('#F5A623'),PALM=M('#2F7D5B'),NAVY=M('#1D2A5C'),TRUNK=M('#B98B63'),PINK=M('#F6C1B0'),BLUE=M('#9CC9DA'),GRASS=M('#BFD9A0');
+const drift=[];
+function cloud(x,y,z,s){const g=new THREE.Group(),m=M('#F7A88C',{roughness:1,emissive:lin('#F28E70'),emissiveIntensity:.25});for(let i=0;i<9;i++){const q=mk(new THREE.SphereGeometry(.5+Math.sin(i*2.3)*.18,14,10),m,Math.cos(i*1.7)*.9,Math.sin(i*2.9)*.35,Math.sin(i*1.3)*.6);q.castShadow=q.receiveShadow=false;g.add(q)}g.position.set(x,y,z);g.scale.setScalar(s);world.add(g);drift.push([g,y,x,.25])}
+function palm(x,z,h){const g=new THREE.Group();g.add(mk(new THREE.CylinderGeometry(.08,.12,h,8),TRUNK,0,h/2,0));for(let i=0;i<9;i++){const f=mk(new THREE.SphereGeometry(.9,10,6),PALM);f.scale.set(1,.07,.22);const p=new THREE.Group();p.position.y=h;p.rotation.y=i/9*PI*2;f.position.x=.75;f.rotation.z=-.5-(i%3)*.12;p.add(f);g.add(p)}g.position.set(x,0,z);world.add(g)}
+function daisy(x,z,h,r,col){const g=new THREE.Group();g.add(mk(new THREE.CylinderGeometry(.05,.07,h,8),PALM,0,h/2,0));const hd=new THREE.Group();hd.position.y=h;hd.rotation.x=.5;const cc=mk(new THREE.SphereGeometry(r*.34,14,10),M('#C7632B'));cc.scale.y=.5;hd.add(cc);for(let i=0;i<14;i++){const p=mk(new THREE.SphereGeometry(r*.5,8,6),col);p.scale.set(1,.1,.26);const q=new THREE.Group();q.rotation.y=i/14*PI*2;p.position.x=r*.62;q.add(p);hd.add(q)}g.add(hd);g.position.set(x,0,z);world.add(g);drift.push([hd,0,x,0,1])}
+function block(x,z,w,h,m,roof){world.add(mk(new THREE.BoxGeometry(w,h,w),m,x,h/2,z));if(roof){const r=mk(new THREE.ConeGeometry(w*.72,h*.3,4),CORAL,x,h+h*.15,z);r.rotation.y=PI/4;world.add(r)}}
+for(const p of PLZ){world.add(mk(new THREE.CylinderGeometry(p.r,p.r,.4,64),p.zone===2?GRASS:STONE,p.x,-.2,p.z));world.add(mk(new THREE.CylinderGeometry(p.r+.12,p.r+.12,.1,64),STONE,p.x,-.45,p.z));
+  const n=Math.round(p.r*2.6);for(let i=0;i<n;i++){const a=i/n*PI*2;world.add(mk(new THREE.CylinderGeometry(.24,.24,14,12),STONE,p.x+Math.cos(a)*(p.r-.5),-7.4,p.z+Math.sin(a)*(p.r-.5)));const ar=mk(new THREE.TorusGeometry((p.r-.5)*PI/n*.95,.22,8,16,PI),STONE,p.x+Math.cos(a+PI/n)*(p.r-.55),-1.5,p.z+Math.sin(a+PI/n)*(p.r-.55));ar.rotation.y=-(a+PI/n)+PI/2;world.add(ar)}}
+for(const b of BR){const g=new THREE.Group();g.position.set(b.ax+b.dx*b.L/2,0,b.az+b.dz*b.L/2);g.rotation.y=Math.atan2(b.dx,b.dz);g.add(mk(new THREE.BoxGeometry(BW*2,.3,b.L),STONE,0,-.16,0));for(const s of[-1,1]){g.add(mk(new THREE.BoxGeometry(.07,.07,b.L),STONE,s*BW,.34,0));for(let u=-b.L/2+.6;u<b.L/2;u+=.9)g.add(mk(new THREE.CylinderGeometry(.03,.03,.34,6),STONE,s*BW,.17,u))}
+  for(let u=-b.L/2+2;u<b.L/2-1;u+=3.2)g.add(mk(new THREE.CylinderGeometry(.2,.2,14,10),STONE,0,-7.3,u));world.add(g)}
+block(15.6,-4.6,1.3,5.2,STONE,1);block(13.3,-5.4,1,2.6,PINK,1);block(16.2,-2.2,.9,1.8,BLUE);palm(12,-.6,3.6);palm(16.4,-.9,2.8);palm(-2.6,-1.8,4.2);palm(1.6,2.9,3);daisy(-2.4,2,1.6,.8,SUNF);daisy(2.9,-2.3,2.4,1,CORAL);daisy(8.4,-14.6,2.6,1.1,SUNF);daisy(3,-15,1.8,.8,CORAL);palm(7.8,-11,3.2);
+{const n=260,g=new THREE.InstancedMesh(new THREE.SphereGeometry(.11,8,6),M('#F5A623'),n),o=new THREE.Object3D(),c=new THREE.Color();for(let i=0;i<n;i++){const a=i*2.4,r=(PLZ[2].r-.3)*Math.sqrt((i+.5)/n);o.position.set(PLZ[2].x+Math.cos(a)*r,.07,PLZ[2].z+Math.sin(a)*r);o.scale.set(1,.5,1);o.updateMatrix();g.setMatrixAt(i,o.matrix);g.setColorAt(i,c.copy(lin(i%3?'#F5A623':i%2?'#F2775A':'#ffffff')))}g.receiveShadow=true;world.add(g)}
+cloud(-9,3,-9,3);cloud(22,6,-12,3.6);cloud(8,-3,6,2.4);cloud(-6,-4,-14,2.6);cloud(20,-2,3,2.2);cloud(6,9,-26,4.4);cloud(-12,8,4,3);
+const flags=[];{const b=BR[0];for(let i=0;i<4;i++){const u=2+i*3.3,x=b.ax+b.dx*u-b.dz*BW,z=b.az+b.dz*u+b.dx*BW;world.add(mk(new THREE.CylinderGeometry(.03,.03,1.5,6),STONE,x,.75,z));const f=mk(new THREE.PlaneGeometry(.7,.34),new THREE.MeshStandardMaterial({color:lin('#F2775A'),side:THREE.DoubleSide,roughness:.9}),x,1.3,z);f.geometry.translate(.35,0,0);f.rotation.y=-Math.atan2(WIND[1],WIND[0]);world.add(f);flags.push(f)}}
+/* the courier: an original little machine, cream body, navy visor, coral wheels */
+const bot=new THREE.Group(),wheels=[];{const body=mk(new THREE.SphereGeometry(.42,24,16),M('#FBF7EE',{roughness:.45}),0,.5,0);body.scale.set(1,.85,1.25);bot.add(body,mk(new THREE.BoxGeometry(.5,.14,.06),NAVY,0,.58,.5),mk(new THREE.CylinderGeometry(.34,.34,.05,24),CORAL,0,.86,-.08),mk(new THREE.CylinderGeometry(.012,.012,.4,6),NAVY,-.2,1.02,-.3),mk(new THREE.SphereGeometry(.05,10,8),SUNF,-.2,1.24,-.3));
+  for(const[x,z]of[[.4,.22],[-.4,.22],[.4,-.3],[-.4,-.3]]){const w=mk(new THREE.CylinderGeometry(.2,.2,.12,18),CORAL,x,.2,z);w.rotation.z=PI/2;bot.add(w);wheels.push(w)}}world.add(bot);
+const cup=new THREE.Group();cup.add(mk(new THREE.CylinderGeometry(.17,.13,.36,20),SUNF),mk(new THREE.TorusGeometry(.1,.03,8,14),SUNF,.21,0,0));world.add(cup);
+const ringG=new THREE.RingGeometry(.7,.92,40),padA=mk(ringG,new THREE.MeshBasicMaterial({color:0x2f8c8c,side:THREE.DoubleSide})),padB=mk(ringG,new THREE.MeshBasicMaterial({color:0xf2775a,side:THREE.DoubleSide}));padA.rotation.x=padB.rotation.x=-PI/2;padA.castShadow=padB.castShadow=false;world.add(padA,padB);
+const ghosts=[];{const g=new THREE.SphereGeometry(.11,10,8);for(let i=0;i<10;i++){const m=mk(g,new THREE.MeshBasicMaterial({color:0x1d2a5c,transparent:true,opacity:.7-i*.05}));m.castShadow=m.receiveShadow=false;world.add(m);ghosts.push(m)}}
+
+/* ================= controls and the loop ================= */
+const setAuto=v=>{auto=v;$('auto').textContent=v?'Autopilot on':'Autopilot off';$('auto').setAttribute('aria-pressed',v)};
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(e.code)){e.preventDefault();K[e.code]=true;if(auto)setAuto(false);hl()}});addEventListener('keyup',e=>{K[e.code]=false;hl()});addEventListener('blur',()=>{for(const k in K)K[k]=false;hl()});
+const hl=()=>document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',!!K[b.dataset.k]));
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k,up=()=>{K[k]=false;hl()};b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);K[k]=true;if(auto)setAuto(false);hl()});b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)});
+$('auto').addEventListener('click',()=>setAuto(!auto));$('tog').addEventListener('click',()=>$('side').classList.toggle('show'));
+function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();jobText();
+let last=0,acc=0,fr=0,camTh=R.th;const cp=new THREE.Vector3(8,14,12),cl_=new THREE.Vector3(),lk=new THREE.Vector3(R.x,.6,R.z),V={x:R.x,z:R.z,th:R.th},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function tick(ts){requestAnimationFrame(tick);const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;fr++;acc+=dt;let n=0;while(acc>=DT&&n++<3){acc-=DT;sim()}learn(10);
+  {const k=Math.min(1,dt*14);V.x+=(R.x-V.x)*k;V.z+=(R.z-V.z)*k;V.th+=wrap(R.th-V.th)*k;camTh+=wrap(R.th-camTh)*Math.min(1,dt*1.1)}bot.position.set(V.x,0,V.z);bot.rotation.y=V.th;wheels.forEach(w=>w.rotation.x+=R.v*dt/.2);
+  const[fx_,fz]=padOf(JOB.from),[tx,tz]=padOf(JOB.to);padA.position.set(fx_,.02,fz);padB.position.set(tx,.02,tz);padA.visible=!R.carry;
+  if(R.carry)cup.position.set(V.x-Math.sin(V.th)*.08,1.06,V.z-Math.cos(V.th)*.08);else cup.position.set(fx_,.19+Math.sin(ts/300)*.04,fz);
+  let f=0,t=0;if(auto)[f,t]=pilot();else{f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0);t=(K.KeyA||K.ArrowLeft?1:0)-(K.KeyD||K.ArrowRight?1:0)}
+  ghosts.forEach(g=>g.visible=false);if(BUF.length>200&&Math.abs(R.v)+Math.abs(f)>.2)imagine(30,f,t,3,(i,x,z)=>{ghosts[i].visible=true;ghosts[i].position.set(x,.14,z)});
+  const side=innerWidth>900?2.2:0;cl_.set(V.x-Math.sin(camTh)*9+side,7.8,V.z-Math.cos(camTh)*9);cp.lerp(cl_,Math.min(1,dt*3));cam.position.copy(cp);cl_.set(V.x+Math.sin(camTh)*1.5+side,.6,V.z+Math.cos(camTh)*1.5);lk.lerp(cl_,Math.min(1,dt*4));cam.lookAt(lk);
+  sun.target.position.set(R.x,0,R.z);sun.position.set(R.x-9,18,R.z+10);
+  const tt=ts/1000;for(const[g,y,ph,amp,sw]of drift){if(sw)g.rotation.z=Math.sin(tt*.8+ph)*.06;else g.position.y=y+Math.sin(tt*.4+ph)*amp}flags.forEach((f2,i)=>f2.rotation.z=Math.sin(tt*7+i)*.12);
+  if(fr%6===0)panel();renderer.render(world,cam)}
+requestAnimationFrame(tick);
+window.__cc={cam:()=>[cam.position.x,cam.position.z,camTh,R.w],fast(n){for(let i=0;i<n;i++){sim();learn(10)}panel()},stat:()=>({jobs:JOB.n,buf:BUF.length,err:errNow,loss,tok:TOK,ctx:CTX.map(c=>[c.name,c.n,+c.err.toFixed(3)]),pos:[R.x,R.z]}),auto:setAuto};
+}
+</script>
+<a class="envback" href="../index.html">← Envision</a>
+<style>.envback{position:fixed;z-index:50;left:0;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;background:#0A0A0A;color:#D6FF00;font:600 13px/1 Geist,system-ui,sans-serif;text-decoration:none;padding:12px 7px;border-radius:10px 0 0 10px;letter-spacing:.02em}.envback:hover{background:#FF1F8F;color:#0A0A0A}.envback:focus-visible{outline:3px solid #D6FF00;outline-offset:2px}</style>
+</body>
+</html>
