@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach the robot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a toy city in the clouds at golden hour: soft, strange, friendly
+   IDEA   a white plaza floating in a teal sky; a robot arm lives on it, and you teach it one small job with your own hand
+   COLOUR teal sky #4E9C9E to #A9D6C9, coral cloud #F59C7E, cream stone #F4EEE2, sunflower #F5A623, palm #2F7D5B, navy ink #1D2A5C
+   TYPE   Bodoni Moda italic for the title and the score; Geist for everything you read
+   LAYOUT the plaza fills the screen; title and the one current instruction top-left; score card top-right; one action bar at the bottom */
+:root{--ink:#1D2A5C;--cream:#F4EEE2;--coral:#F2775A;--sun:#F5A623;--teal:#2F8C8C}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fbdb6;color:var(--ink);font:400 16px/1.45 Geist,Inter,system-ui,sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.card{position:fixed;z-index:2;background:rgba(244,238,226,.94);border-radius:20px;box-shadow:0 18px 40px -20px rgba(29,42,92,.55)}
+.head{left:16px;top:16px;padding:14px 18px 15px;width:min(400px,calc(100vw - 32px))}
+.head h1{margin:0;font:italic 700 40px/.95 "Bodoni Moda",Didot,Georgia,serif;letter-spacing:-.02em}
+.head p{margin:8px 0 0;font-weight:500}
+.head small{display:block;margin-top:6px;color:#4c5a85;font-size:13.5px}
+.score{right:16px;top:16px;padding:14px 18px;width:230px;display:grid;gap:4px}
+.score .big{font:italic 700 64px/.9 "Bodoni Moda",Didot,Georgia,serif;letter-spacing:-.03em}
+.score .big small{font:600 15px Geist,sans-serif;letter-spacing:0}
+.score dl{margin:6px 0 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px}.score dt{color:#4c5a85}.score dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#hist{display:flex;gap:4px;align-items:flex-end;height:44px;margin-top:8px}
+#hist i{flex:1 1 0;max-width:18px;background:var(--coral);border-radius:4px 4px 0 0;min-height:3px}#hist i.ok{background:var(--teal)}
+.bar{left:50%;bottom:16px;transform:translateX(-50%);padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
+button{all:unset;cursor:pointer;box-sizing:border-box;font:600 15.5px Geist,sans-serif;padding:11px 20px;border-radius:999px;background:var(--ink);color:var(--cream);white-space:nowrap}
+button.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+button:hover{filter:brightness(1.15)}button:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+button[hidden]{display:none}
+.prog{width:220px;height:12px;border-radius:6px;background:rgba(29,42,92,.15);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--coral)}
+.prog[hidden]{display:none}
+.note{position:fixed;z-index:2;left:16px;bottom:16px;font-size:12.5px;color:#12304a;max-width:300px;font-weight:500}
+@media(max-width:820px){.score{top:auto;bottom:92px;right:12px;width:170px;padding:10px 12px}.score .big{font-size:44px}.score dl,#hist{display:none}.head{left:12px;top:12px;padding:10px 14px}.head h1{font-size:30px}.note{display:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="A white plaza floating in a teal sky among coral clouds, palm trees and giant daisies. A cream robot arm stands on it beside a small orange cup and a round stand."></canvas>
+<div class="card head"><h1>Teach the robot</h1><p id="say"></p><small id="sub"></small></div>
+<div class="card score"><div class="big"><span id="sc">–</span><small> of 100</small></div><div>cups it puts away on its own</div><dl><dt>Lessons you gave</dt><dd id="n_d">0</dd><dt>Best so far</dt><dd id="n_b">–</dd></dl><div id="hist" aria-hidden="true"></div></div>
+<div class="card bar"><div class="prog" id="prog" hidden><i></i></div><button id="b_main"></button><button id="b_alt" class="alt" hidden></button></div>
+<p class="note">The robot is a small neural network trained in your browser, from your lessons only. Two things are done for it: the moments where your hand stood still are trimmed out, and it is told the plaza has no special direction.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),lin=c=>new THREE.Color(c).convertSRGBToLinear();
+/* ================= the small world the robot lives in (20 steps a second) ================= */
+const DT=.05,VM=.6,GH=.1,HOV=.28,PL=.11,KP=5,TMAX=240,K=8,H=4,HID=64,SCL=[.5,.3,.5,.5,.5,.4,1,1];
+const mul=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function mkEnv(R){const U=(a,b)=>a+(b-a)*R(),E={e:[U(-.3,.3),U(.22,.36),U(-.3,.3)],m:[U(-.4,.4),U(-.4,.4)],t:[0,0],held:false,grip:false,done:false,T:0};do{E.t=[U(-.4,.4),U(-.4,.4)]}while(Math.hypot(E.m[0]-E.t[0],E.m[1]-E.t[1])<.25);return E}
+const obs=E=>{const h=E.held;return[h?0:E.m[0]-E.e[0],h?0:GH-E.e[1],h?0:E.m[1]-E.e[2],E.t[0]-E.e[0],E.t[1]-E.e[2],E.e[1],h?1:0,E.grip?1:0]};
+function stepEnv(E,a){let vx=a[0]*VM,vy=a[1]*VM,vz=a[2]*VM;const n=Math.hypot(vx,vy,vz);if(n>VM){vx*=VM/n;vy*=VM/n;vz*=VM/n}
+  E.e[0]=cl(E.e[0]+vx*DT,-.5,.5);E.e[1]=cl(E.e[1]+vy*DT,.08,.5);E.e[2]=cl(E.e[2]+vz*DT,-.5,.5);const g=a[3]>.5,close=g&&!E.grip,near=Math.hypot(E.e[0]-E.m[0],E.e[2]-E.m[1])<.03&&Math.abs(E.e[1]-GH)<.03&&!E.held;
+  if(!g&&E.held){E.m=[E.e[0],E.e[2]];E.held=false}if(close&&near)E.held=true;E.grip=g;if(E.held)E.m=[E.e[0],E.e[2]];E.T++;
+  if(!E.held&&!E.grip&&Math.hypot(E.m[0]-E.t[0],E.m[1]-E.t[1])<.05)E.done=true}
+/* your hand: the gripper follows the pointer; press to go down and grab, let go over the stand to put the cup down */
+function hand(E,px,pz,down,L){let tx=px,tz=pz,ty,g;
+  if(!E.held){if(down){if(L.x==null){const d=Math.hypot(px-E.m[0],pz-E.m[1]);L.x=d<.09?E.m[0]:px;L.z=d<.09?E.m[1]:pz}tx=L.x;tz=L.z;ty=GH;g=Math.abs(E.e[1]-GH)<.012&&Math.hypot(tx-E.e[0],tz-E.e[2])<.015||E.grip?1:0}else{L.x=null;ty=HOV;g=0}}
+  else{if(down){L.x=null;ty=HOV;g=1}else{if(L.x==null){const d=Math.hypot(px-E.t[0],pz-E.t[1]);L.x=d<.09?E.t[0]:px;L.z=d<.09?E.t[1]:pz}tx=L.x;tz=L.z;ty=PL;g=Math.abs(E.e[1]-PL)<.012&&Math.hypot(tx-E.e[0],tz-E.e[2])<.015?0:1}}
+  const far=Math.hypot(tx-E.e[0],tz-E.e[2])>.015&&ty<.2&&E.e[1]<.18&&false;let v=[KP*(tx-E.e[0]),KP*(ty-E.e[1]),KP*(tz-E.e[2])];const n=Math.hypot(...v);if(n>VM)v=v.map(q=>q*VM/n);return[v[0]/VM,v[1]/VM,v[2]/VM,g]}
+
+/* ================= the robot's brain: a small network, trained here on your lessons ================= */
+const DIM=[8,HID,HID,4*K],rn=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random());
+let NET=null,DATA={X:[],Y:[]};
+function addLesson(O,A){const L=O.length,last=A[L-1][3];for(let t=0;t<L;t++){const y=new Float32Array(4*K);for(let k=0;k<K;k++){const a=t+k<L?A[t+k]:[0,0,0,last];y.set(a,k*4)}DATA.X.push(Float32Array.from(O[t]));DATA.Y.push(y)}}
+function initNet(){const W=[],B=[];for(let l=0;l<3;l++){const w=new Float32Array(DIM[l]*DIM[l+1]),s=Math.sqrt(2/DIM[l]);for(let i=0;i<w.length;i++)w[i]=rn()*s;W.push(w);B.push(new Float32Array(DIM[l+1]))}return{W,B}}
+function fwd(n,o){let x=new Float32Array(8);for(let i=0;i<8;i++)x[i]=o[i]/SCL[i];for(let l=0;l<3;l++){const W=n.W[l],B=n.B[l],no=B.length,ni=x.length,y=new Float32Array(no);for(let q=0;q<no;q++){let a=B[q];for(let p=0;p<ni;p++)a+=x[p]*W[p*no+q];y[q]=l<2&&a<0?0:a}x=y}return x}
+function trainer(steps){const n=initNet(),P=[...n.W,...n.B],G=P.map(p=>new Float32Array(p.length)),M=P.map(p=>new Float32Array(p.length)),S=P.map(p=>new Float32Array(p.length)),N=DATA.X.length,bs=128,no=4*K,x=new Float32Array(8),y=new Float32Array(no),h1=new Float32Array(HID),h2=new Float32Array(HID),d=new Float32Array(no),d2=new Float32Array(HID),d1=new Float32Array(HID);let it=0;
+  return{net:n,get done(){return it>=steps},get frac(){return it/steps},step(){it++;for(const g of G)g.fill(0);const[W0,W1,W2,b0,b1,b2]=P,[g0,g1,g2,gb0,gb1,gb2]=G;
+    for(let b=0;b<bs;b++){const i=Math.random()*N|0,X=DATA.X[i],Y=DATA.Y[i],th=Math.random()*6.2832,c=Math.cos(th),s=Math.sin(th);
+      x[0]=c*X[0]-s*X[2];x[2]=s*X[0]+c*X[2];x[1]=X[1];x[3]=c*X[3]-s*X[4];x[4]=s*X[3]+c*X[4];x[5]=X[5];x[6]=X[6];x[7]=X[7];for(let q=0;q<8;q++)x[q]=x[q]/SCL[q]+(q<3?rn()*.01:0);
+      for(let k=0;k<K;k++){const a=Y[k*4],e=Y[k*4+2];y[k*4]=c*a-s*e;y[k*4+2]=s*a+c*e;y[k*4+1]=Y[k*4+1];y[k*4+3]=Y[k*4+3]}
+      for(let q=0;q<HID;q++){let a=b0[q];for(let p=0;p<8;p++)a+=x[p]*W0[p*HID+q];h1[q]=a>0?a:0}
+      for(let q=0;q<HID;q++){let a=b1[q];for(let p=0;p<HID;p++)a+=h1[p]*W1[p*HID+q];h2[q]=a>0?a:0}
+      for(let q=0;q<no;q++){let a=b2[q];for(let p=0;p<HID;p++)a+=h2[p]*W2[p*no+q];d[q]=2*(a-y[q])/(bs*no);gb2[q]+=d[q]}
+      for(let p=0;p<HID;p++){let a=0;const hp=h2[p],o=p*no;for(let q=0;q<no;q++){g2[o+q]+=hp*d[q];a+=W2[o+q]*d[q]}d2[p]=hp>0?a:0;gb1[p]+=d2[p]}
+      for(let p=0;p<HID;p++){let a=0;const hp=h1[p],o=p*HID;for(let q=0;q<HID;q++){g1[o+q]+=hp*d2[q];a+=W1[o+q]*d2[q]}d1[p]=hp>0?a:0;gb0[p]+=d1[p]}
+      for(let p=0;p<8;p++){const xp=x[p],o=p*HID;for(let q=0;q<HID;q++)g0[o+q]+=xp*d1[q]}}
+    const lr=2e-3*Math.min(1,it/100)*(it>steps*.8?.2:1),c1=1-Math.pow(.9,it),c2=1-Math.pow(.999,it);
+    for(let k=0;k<6;k++){const p=P[k],g=G[k],m=M[k],v=S[k];for(let i=0;i<p.length;i++){m[i]=.9*m[i]+.1*g[i];v[i]=.999*v[i]+.001*g[i]*g[i];p[i]-=lr*(m[i]/c1)/(Math.sqrt(v[i]/c2)+1e-8)}}}}}
+function runner(E,net){let buf=null,bi=99;return()=>{if(bi>=H){buf=fwd(net,obs(E));bi=0}const a=buf.subarray(bi*4,bi*4+4);bi++;stepEnv(E,a)}}
+function exam(net){const R=mul(20261216);let ok=0;for(let i=0;i<100;i++){const E=mkEnv(R),go=runner(E,net);while(!E.done&&E.T<TMAX)go();if(E.done)ok++}return ok}
+
+/* ================= the plaza ================= */
+const canvas=$('scene');let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('say').textContent='This page needs WebGL, which this browser has turned off.';throw e}
+renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const world=new THREE.Scene(),cam=new THREE.PerspectiveCamera(36,1,.1,200);
+{const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#3F8F96');g.addColorStop(.55,'#7DBDB4');g.addColorStop(1,'#BFE1D2');x.fillStyle=g;x.fillRect(0,0,4,256);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;world.background=t}
+world.fog=new THREE.Fog(lin('#9fd0c6').getHex(),14,60);
+world.add(new THREE.HemisphereLight(lin('#cfeee8'),lin('#f3b79c'),.95));
+{const s=new THREE.DirectionalLight(lin('#ffe2c2'),1.25);s.position.set(-5,9,6);s.castShadow=true;s.shadow.mapSize.set(2048,2048);const c=s.shadow.camera;c.left=c.bottom=-7;c.right=c.top=7;c.far=40;s.shadow.bias=-.0004;s.shadow.radius=4;world.add(s)}
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:lin(c),roughness:.85},o||{})),mk=(g,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;return q};
+const STONE=M('#F4EEE2'),CORAL=M('#F2775A'),SUNF=M('#F5A623'),PALM=M('#2F7D5B'),NAVY=M('#1D2A5C'),TRUNK=M('#B98B63'),PINK=M('#F6C1B0'),BLUE=M('#9CC9DA');
+const CZ=-1,SX=1.3,W3=(x,z)=>[SX*x,CZ+SX*z];
+/* plaza on arches */
+world.add(mk(new THREE.CylinderGeometry(1.75,1.75,.22,64),STONE,0,-.11,CZ));world.add(mk(new THREE.CylinderGeometry(1.82,1.82,.06,64),STONE,0,.0,CZ).translateY(-.03));
+for(let i=0;i<10;i++){const a=i/10*PI*2,x=Math.cos(a)*1.5,z=CZ+Math.sin(a)*1.5;world.add(mk(new THREE.CylinderGeometry(.13,.13,5,16),STONE,x,-2.7,z));const ar=mk(new THREE.TorusGeometry(.46,.13,10,20,PI),STONE,Math.cos(a+PI/10)*1.43,-.75,CZ+Math.sin(a+PI/10)*1.43);ar.rotation.y=-(a+PI/10)+PI/2;world.add(ar)}
+{const r=mk(new THREE.TorusGeometry(1.8,.025,8,80),STONE,0,.12,CZ);r.rotation.x=PI/2;world.add(r);for(let i=0;i<40;i++){const a=i/40*PI*2;world.add(mk(new THREE.CylinderGeometry(.012,.012,.12,6),STONE,Math.cos(a)*1.8,.06,CZ+Math.sin(a)*1.8))}}
+/* things that grow and float around it */
+const drift=[];
+function cloud(x,y,z,s){const g=new THREE.Group(),m=M('#F7A88C',{roughness:1,emissive:lin('#F28E70'),emissiveIntensity:.25});for(let i=0;i<9;i++){const q=mk(new THREE.SphereGeometry(.5+Math.sin(i*2.3)*.18,16,12),m,Math.cos(i*1.7)*.9,Math.sin(i*2.9)*.35,Math.sin(i*1.3)*.6);q.castShadow=q.receiveShadow=false;g.add(q)}g.position.set(x,y,z);g.scale.setScalar(s);world.add(g);drift.push([g,y,x*1.3,.12])}
+function palm(x,z,h,base){const g=new THREE.Group();g.add(mk(new THREE.CylinderGeometry(.045,.07,h,8),TRUNK,0,h/2,0));for(let i=0;i<9;i++){const f=mk(new THREE.SphereGeometry(.5,10,6),PALM);f.scale.set(1,.07,.22);const p=new THREE.Group();p.position.y=h;p.rotation.y=i/9*PI*2;f.position.x=.42;f.rotation.z=-.5-(i%3)*.12;p.add(f);g.add(p)}g.position.set(x,base,z);g.rotation.z=(x>0?-1:1)*.05;world.add(g)}
+function daisy(x,z,h,r,base,col){const g=new THREE.Group();g.add(mk(new THREE.CylinderGeometry(.03,.04,h,8),PALM,0,h/2,0));const hd=new THREE.Group();hd.position.y=h;hd.rotation.x=.5;hd.add(mk(new THREE.SphereGeometry(r*.34,16,12),M('#C7632B')).translateY(.02));for(let i=0;i<16;i++){const p=mk(new THREE.SphereGeometry(r*.5,10,6),col);p.scale.set(1,.1,.26);const q=new THREE.Group();q.rotation.y=i/16*PI*2;p.position.x=r*.62;q.add(p);hd.add(q)}hd.children[0].scale.y=.5;g.add(hd);g.position.set(x,base,z);world.add(g);drift.push([hd,h,x,.0,1])}
+function block(x,y,z,w,h,d,m,roof){world.add(mk(new THREE.BoxGeometry(w,h,d),m,x,y+h/2,z));if(roof){const r=mk(new THREE.ConeGeometry(Math.max(w,d)*.72,h*.35,4),CORAL,x,y+h+h*.175,z);r.rotation.y=PI/4;world.add(r)}}
+function isle(x,y,z,r){world.add(mk(new THREE.CylinderGeometry(r,r,.18,40),STONE,x,y-.09,z));world.add(mk(new THREE.CylinderGeometry(.16,.16,6,14),STONE,x,y-3.1,z))}
+function saucer(x,y,z,c){const g=new THREE.Group();const a=mk(new THREE.SphereGeometry(.34,24,12),c);a.scale.y=.28;const b=mk(new THREE.SphereGeometry(.16,16,10),M('#F4EEE2'),0,.07,0);b.scale.y=.7;g.add(a,b);g.position.set(x,y,z);world.add(g);drift.push([g,y,x,.25])}
+cloud(-4.2,2.2,-5,1.5);cloud(4.6,3.2,-6.5,1.9);cloud(3.9,-.6,-2.6,1.1);cloud(-3.6,-1.2,-1.4,1.2);cloud(.5,4.6,-9,2.2);cloud(-6,.6,-8,1.6);
+isle(-3.1,.5,-3.6,1.05);block(-3.4,.5,-3.9,.5,1.5,.5,PINK,1);block(-2.8,.5,-3.3,.42,.9,.42,STONE,1);block(-3.2,.5,-3.1,.36,.6,.36,BLUE);palm(-2.5,-3.9,1.5,.5);
+isle(3.3,1.1,-4.4,1.2);block(3.3,1.1,-4.7,.6,2.4,.6,STONE,1);block(2.7,1.1,-4.1,.44,1.1,.44,BLUE,1);block(3.9,1.1,-4.2,.4,.8,.4,PINK);palm(3.9,-4.9,1.7,1.1);daisy(2.6,-4.8,1.3,.5,1.1,SUNF);
+palm(-1.45,CZ-.75,1.9,0);palm(1.5,CZ-.6,2.3,0);palm(-1.6,CZ+.15,1.4,0);daisy(-1.25,CZ+.9,.75,.42,0,SUNF);daisy(-.55,CZ-1.45,1.25,.5,0,CORAL);daisy(1.62,CZ+.2,.6,.3,0,SUNF);
+saucer(-2.2,2.6,-2.4,BLUE);saucer(2.3,2.2,-1.2,CORAL);saucer(.2,3.4,-4.5,SUNF);
+/* the arm, the cup, the stand */
+const L1=1,L2=.9,SB=.25,ARM=M('#FBF7EE',{roughness:.5}),JOINT=M('#F2775A',{roughness:.5});
+world.add(mk(new THREE.CylinderGeometry(.2,.24,.25,24),JOINT,0,.125,0));const yaw=new THREE.Group();yaw.position.y=SB;world.add(yaw);
+const a1=new THREE.Group(),a2=new THREE.Group(),wr=new THREE.Group(),j1=mk(new THREE.CylinderGeometry(.12,.12,.26,20),JOINT),j2=mk(new THREE.CylinderGeometry(.095,.095,.2,20),JOINT);j1.rotation.x=j2.rotation.x=PI/2;
+yaw.add(j1,a1);a1.add(mk(new THREE.BoxGeometry(L1,.13,.13),ARM,L1/2,0,0),a2);a2.position.x=L1;a2.add(j2,mk(new THREE.BoxGeometry(L2,.1,.1),ARM,L2/2,0,0),wr);wr.position.x=L2;
+const f1=mk(new THREE.BoxGeometry(.022,.16,.07),NAVY,0,-.12,0),f2=f1.clone();wr.add(mk(new THREE.BoxGeometry(.15,.08,.1),NAVY,0,-.02,0),f1,f2);
+function pose(p,open){const r=Math.hypot(p[0],p[2]),yy=p[1]+.16-SB,D=cl(Math.hypot(r,yy),.25,L1+L2-.01),q=Math.atan2(yy,r)+Math.acos(cl((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1)),e=-(PI-Math.acos(cl((L1*L1+L2*L2-D*D)/(2*L1*L2),-1,1)));yaw.rotation.y=Math.atan2(-p[2],p[0]);a1.rotation.z=q;a2.rotation.z=e;wr.rotation.z=-(q+e);const o=open?.085:.06;f1.position.x=o;f2.position.x=-o}
+const cup=new THREE.Group();{const b=mk(new THREE.CylinderGeometry(.06,.045,.13,24),SUNF);cup.add(b,mk(new THREE.TorusGeometry(.036,.012,8,16),SUNF,.075,0,0))}world.add(cup);
+const stand=new THREE.Group();stand.add(mk(new THREE.CylinderGeometry(.17,.19,.03,32),M('#2F8C8C'),0,.015,0),mk(new THREE.CylinderGeometry(.11,.11,.008,32),M('#BFE9DF'),0,.034,0));world.add(stand);
+const ghost=mk(new THREE.RingGeometry(.05,.065,28),new THREE.MeshBasicMaterial({color:0x1d2a5c,transparent:true,opacity:.6,side:THREE.DoubleSide}));ghost.rotation.x=-PI/2;ghost.castShadow=false;world.add(ghost);
+
+/* ================= the lesson loop ================= */
+let armed=false,mode='intro',E=mkEnv(Math.random),run=null,L={x:null},ptr=[0,0],down=false,recO=[],recA=[],lessons=0,best=null,hist=[],tr=null,acc=0,hold=0,vis=[0,.4,CZ],need=3;
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.13),hit=new THREE.Vector3();
+function aim(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam);if(ray.ray.intersectPlane(plane,hit))ptr=[cl(hit.x/SX,-.48,.48),cl((hit.z-CZ)/SX,-.48,.48)]}
+canvas.addEventListener('pointermove',aim);canvas.addEventListener('pointerdown',e=>{aim(e);down=true;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>down=false);canvas.addEventListener('pointercancel',()=>down=false);
+const say=(a,b)=>{$('say').textContent=a;$('sub').textContent=b||''},btn=(id,t)=>{const q=$(id);q.hidden=!t;if(t)q.textContent=t};
+function lesson(){mode='lesson';armed=false;E=mkEnv(Math.random);L={x:null};recO=[];recA=[];down=false;$('prog').hidden=true;btn('b_main','Start this lesson over');btn('b_alt',NET?'Never mind, let it try':null);
+  say(lessons<need&&!NET?`Lesson ${lessons+1} of ${need}: show it how.`:'One more lesson: show it how.','Touch the ring under the robot’s hand to take hold of it. Lead it over the cup, press and hold to grab, carry the cup to the round stand, and let go.')}
+function learn(){mode='learn';tr=trainer(2500);$('prog').hidden=false;btn('b_main',null);btn('b_alt',null);say('It is studying your '+lessons+' lessons.','A few seconds. The network trains right here in your browser.')}
+function watch(){mode='watch';E=mkEnv(Math.random);run=runner(E,NET);hold=0;$('prog').hidden=true;btn('b_main','Teach it one more lesson');btn('b_alt','Start from nothing');
+  const s=hist[hist.length-1];say(s>=90?'It has got it. '+s+' of 100.':s>=50?'Getting there. Watch where it goes wrong.':'It is struggling. Watch what it does.',s>=90?'You taught a robot in '+lessons+' lessons. Fewer is better: start from nothing and try to beat that.':'It now tries cups it has never seen. When you can see the mistake, teach it one more lesson.')}
+$('b_main').addEventListener('click',()=>{if(mode==='intro'||mode==='watch'||mode==='lesson')lesson()});
+$('b_alt').addEventListener('click',()=>{if(mode==='lesson'&&NET)watch();else if(mode==='watch'){NET=null;DATA={X:[],Y:[]};lessons=0;hist=[];score();lesson()}});
+function score(){const s=hist[hist.length-1];$('sc').textContent=s==null?'–':s;$('n_d').textContent=lessons;if(s!=null&&(best==null||s>best))best=s;$('n_b').textContent=best==null?'–':best+' of 100';$('hist').innerHTML=hist.map(v=>`<i class="${v>=90?'ok':''}" style="height:${Math.max(6,v)}%"></i>`).join('')}
+say('A robot arm that knows nothing.','You will show it one small job, three times. Then it tries on its own.');btn('b_main','Give the first lesson');
+
+function sim(){if(hold>0)return;if(mode==='lesson'){if(!armed){if(Math.hypot(ptr[0]-E.e[0],ptr[1]-E.e[2])<.07)armed=true;else return}const a=hand(E,ptr[0],ptr[1],down,L);if(Math.hypot(a[0],a[1],a[2])>.04||a[3]!==(E.grip?1:0)){recO.push(obs(E));recA.push(a)}stepEnv(E,a);
+    if(E.done){addLesson(recO,recA);lessons++;$('n_d').textContent=lessons;if(!NET&&lessons<need)hold=.7;else{hold=0;learn()}}else if(E.T>=TMAX*2){lesson()}}
+  else if(mode==='watch'){run();if(E.done||E.T>=TMAX)hold=1.1}}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<700?52:36;cam.updateProjectionMatrix();const s=w<700?1.25:1;cam.position.set(2.9*s,3.2*s,3.4*s);cam.lookAt(0,.25,CZ+.1)}addEventListener('resize',resize);resize();
+let last=0;
+function tick(ts){requestAnimationFrame(tick);const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;
+  if(mode==='learn'){const t0=performance.now();while(!tr.done&&performance.now()-t0<28)tr.step();$('prog').firstElementChild.style.width=(tr.frac*100)+'%';if(tr.done){NET=tr.net;hist.push(exam(NET));score();watch()}}
+  else{if(hold>0){hold-=dt;if(hold<=0){if(mode==='lesson')lesson();else{E=mkEnv(Math.random);run=runner(E,NET)}}}acc+=dt;while(acc>=DT){acc-=DT;sim()}}
+  const[x,z]=W3(E.e[0],E.e[2]),tg=[x,SX*E.e[1],z];for(let i=0;i<3;i++)vis[i]+=(tg[i]-vis[i])*Math.min(1,dt*18);pose(vis,!E.grip);
+  if(E.held)cup.position.set(vis[0],vis[1]-.065,vis[2]);else{const[mx,mz]=W3(E.m[0],E.m[1]);cup.position.set(mx,.065+(E.done?.036:0),mz)}
+  {const[tx,tz]=W3(E.t[0],E.t[1]);stand.position.set(tx,0,tz);const[gx,gz]=W3(ptr[0],ptr[1]);ghost.visible=mode==='lesson';if(armed)ghost.position.set(gx,.005,gz);else{const[hx,hz]=W3(E.e[0],E.e[2]);ghost.position.set(hx,.005,hz);ghost.scale.setScalar(1.6+.4*Math.sin(ts/160))}if(armed)ghost.scale.setScalar(1)}
+  const t=ts/1000;for(const[g,y,ph,amp,sw]of drift){if(sw)g.rotation.z=Math.sin(t*.8+ph)*.06;else{g.position.y=y+Math.sin(t*.5+ph)*amp}}
+  renderer.render(world,cam)}
+requestAnimationFrame(tick);
+window.__tr={auto(n){/* stand-in for a person: a tidy scripted hand gives n lessons, then it trains and takes the exam */
+    for(let k=0;k<n;k++){const E2=mkEnv(Math.random),L2={x:null},O=[],A=[];let ph=0;while(!E2.done&&E2.T<TMAX){const tgt=E2.held?E2.t:E2.m,over=Math.hypot(tgt[0]-E2.e[0],tgt[1]-E2.e[2])<.02,dn=E2.held?!over:over&&E2.e[1]>.2||(!E2.held&&L2.x!=null);const a=hand(E2,tgt[0],tgt[1],dn,L2);O.push(obs(E2));A.push(a);stepEnv(E2,a)}if(E2.done){addLesson(O,A);lessons++}}
+    const t=trainer(2500),t0=performance.now();while(!t.done)t.step();NET=t.net;const s=exam(NET);hist.push(s);score();watch();return{score:s,lessons,samples:DATA.X.length,ms:Math.round(performance.now()-t0)}},
+  state:()=>({mode,lessons,hist}),retrain(){const t=trainer(2500);while(!t.done)t.step();return exam(t.net)},dump(){return{n:DATA.X.length,rows:DATA.X.map((x,i)=>[...x].map(v=>+v.toFixed(3)).concat([...DATA.Y[i].subarray(0,4)].map(v=>+v.toFixed(2))))}},scr(){const f=(x,z)=>{const v=new THREE.Vector3(SX*x,.13,CZ+SX*z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};return{cup:f(E.m[0],E.m[1]),stand:f(E.t[0],E.t[1]),hand:f(E.e[0],E.e[2])}},lesson,reset(){NET=null;DATA={X:[],Y:[]};lessons=0;hist=[]}};
+}
+</script>
+<a class="envback" href="../index.html">← Envision</a>
+<style>.envback{position:fixed;z-index:50;left:0;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;background:#0A0A0A;color:#D6FF00;font:600 13px/1 Geist,system-ui,sans-serif;text-decoration:none;padding:12px 7px;border-radius:10px 0 0 10px;letter-spacing:.02em}.envback:hover{background:#FF1F8F;color:#0A0A0A}.envback:focus-visible{outline:3px solid #D6FF00;outline-offset:2px}</style>
+</body>
+</html>
