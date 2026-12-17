@@ -59,7 +59,7 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
   <div class="card"><h2>3. Imagination against reality<small>The dotted trail is where the robot’s model expects to be over the next 1.5 seconds</small></h2>
     <div style="display:flex;gap:14px;align-items:baseline"><div class="big" id="err">–</div><div>metres off, one second ahead</div></div>
     <p class="fine" id="rec"></p></div>
-  <p class="fine" style="padding:0 4px;color:#12304a">Real: the game, the recording, the patch counts, and a small network that learns the robot’s motion as you play. Not here yet: a model that generates the picture itself. The token numbers count patches that changed; they are not from a trained video model.</p>
+  <p class="fine" style="padding:0 4px;color:#12304a">Real: the game and its physics (solid trees and buildings, railings and beach balls that bounce, with mass and elasticity), the recording, the patch counts, and a small network that learns the robot’s motion as you play. Not here yet: a model that generates the picture itself. The token numbers count patches that changed. They are not from a trained video model.</p>
 </aside>
 <div class="card pad"><div class="dp"><span></span><button data-k="KeyW" aria-label="Forward">▲</button><span></span><button data-k="KeyA" aria-label="Left">◀</button><button data-k="KeyS" aria-label="Back">▼</button><button data-k="KeyD" aria-label="Right">▶</button></div>
   <div style="display:grid;gap:6px"><button class="wide alt" id="auto" aria-pressed="true">Autopilot on</button><button class="wide" id="tog">Instruments</button></div></div>
@@ -74,16 +74,38 @@ const WIND=[BR[0].dz*-.7,BR[0].dx*.7],ZN=['on a plaza','on the windy bridge','in
 const seg=(b,x,z)=>{const u=cl((x-b.ax)*b.dx+(z-b.az)*b.dz,0,b.L);return[u,Math.hypot(x-b.ax-b.dx*u,z-b.az-b.dz*u)]};
 function zoneAt(x,z,m=0){for(const p of PLZ)if(Math.hypot(x-p.x,z-p.z)<p.r-m)return p.zone;for(const b of BR)if(seg(b,x,z)[1]<BW-m)return b.zone;return-1}
 const plazaOf=(x,z)=>PLZ.findIndex(p=>Math.hypot(x-p.x,z-p.z)<p.r),padOf=i=>[PLZ[i].x-1.3,PLZ[i].z+1.1];
-const R={x:0,z:1.5,th:PI/2,v:0,w:0,carry:false},JOB={from:1,to:2,n:0};
+const R={x:0,z:1.5,th:PI/2,v:0,w:0,carry:false,kx:0,kz:0,stuck:0,back:0},JOB={from:1,to:2,n:0};
+/* solid things: tree trunks, flower stems, buildings (circles, radius in metres) */
+const OBS=[[12,-.6,.2],[13.6,-.1,.2],[-2.6,-1.8,.2],[1.6,2.9,.2],[2.6,-11.4,.2],[-2.4,2,.14],[2.9,-2.3,.14],[8.4,-14.6,.14],[3,-15,.14],[16.4,-3.6,.85],[15.4,-.9,.68],[15.3,-5.6,.6]];
+const RR=.5,RM=8,E_ROBOT=.35,E_BALL=.78,RAIL=.12;
+/* signed distance to the edge of the walkable ground, shrunk by m: negative is inside the railings */
+const sd=(x,z,m)=>{let d=1e9;for(const p of PLZ)d=Math.min(d,Math.hypot(x-p.x,z-p.z)-(p.r-m));for(const b of BR)d=Math.min(d,seg(b,x,z)[1]-(BW-m));return d};
+const grad=(x,z,m)=>{const gx=sd(x+.05,z,m)-sd(x-.05,z,m),gz=sd(x,z+.05,m)-sd(x,z-.05,m),l=Math.hypot(gx,gz)||1;return[gx/l,gz/l]};
+/* loose beach balls: rigid bodies with mass, rolling friction, bounce off everything */
+const BALLS=[[1.8,-1.2],[-1.2,-2.6],[2.4,1.2],[14.6,-3.4],[12.6,-4.2],[14.4,-1.6],[4.2,-11.4],[6.8,-14.6],[7.2,-12.6]].map(([x,z],i)=>({x,z,vx:0,vz:0,y:0,vy:0,r:.32,m:1,i}));
+function bounceStatic(o,rad,e){let hit=0;for(const[cx,cz,cr]of OBS){const dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz)||1e-6,min=cr+rad;if(d<min){const nx=dx/d,nz=dz/d;o.x+=nx*(min-d);o.z+=nz*(min-d);const un=o.vx*nx+o.vz*nz;if(un<0){o.vx-=(1+e)*un*nx;o.vz-=(1+e)*un*nz;hit=Math.max(hit,-un)}}}
+  const s=sd(o.x,o.z,rad+RAIL);if(s>0){const[gx,gz]=grad(o.x,o.z,rad+RAIL);o.x-=gx*s;o.z-=gz*s;const un=o.vx*gx+o.vz*gz;if(un>0){o.vx-=(1+e)*un*gx;o.vz-=(1+e)*un*gz;hit=Math.max(hit,un)}}return hit}
+function pair(a,b,ra,rb,ma,mb,e){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1e-6,min=ra+rb;if(d>=min)return 0;const nx=dx/d,nz=dz/d,pen=min-d,ia=1/ma,ib=1/mb;a.x-=nx*pen*ia/(ia+ib);a.z-=nz*pen*ia/(ia+ib);b.x+=nx*pen*ib/(ia+ib);b.z+=nz*pen*ib/(ia+ib);
+  const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rv>=0)return 0;const j=-(1+e)*rv/(ia+ib);a.vx-=j*ia*nx;a.vz-=j*ia*nz;b.vx+=j*ib*nx;b.vz+=j*ib*nz;return j}
 function stepTrue(f,t){const zone=zoneAt(R.x,R.z),mult=(R.carry?.7:1)*(zone===2?.55:1);R.v+=(f*2.6*mult-R.v)*Math.min(1,DT*4);R.w+=(t*2.4*(R.carry?.75:1)-R.w)*Math.min(1,DT*8);R.th+=R.w*DT;
-  let nx=R.x+Math.sin(R.th)*R.v*DT,nz=R.z+Math.cos(R.th)*R.v*DT;if(zone===1){nx+=WIND[0]*DT;nz+=WIND[1]*DT}
-  if(zoneAt(nx,nz,.4)>=0){R.x=nx;R.z=nz}else if(zoneAt(nx,R.z,.4)>=0)R.x=nx;else if(zoneAt(R.x,nz,.4)>=0)R.z=nz;else R.v*=-.2;
+  /* the robot as a rigid disc: drive velocity plus whatever a collision has knocked into it */
+  const body={x:R.x,z:R.z,vx:Math.sin(R.th)*R.v+R.kx+(zone===1?WIND[0]:0),vz:Math.cos(R.th)*R.v+R.kz+(zone===1?WIND[1]:0)},v0x=body.vx,v0z=body.vz;body.x+=body.vx*DT;body.z+=body.vz*DT;
+  let hit=bounceStatic(body,RR,E_ROBOT);
+  for(const q of BALLS){q.vy-=9.81*DT;q.y+=q.vy*DT;if(q.y<0){q.y=0;q.vy=q.vy<-1?-q.vy*.55:0}
+    if(zoneAt(q.x,q.z)===1){q.vx+=WIND[0]*.6*DT;q.vz+=WIND[1]*.6*DT}const fr=Math.exp(-.9*DT);q.vx*=fr;q.vz*=fr;q.x+=q.vx*DT;q.z+=q.vz*DT;
+    if(q.y<.7){const j=pair(body,q,RR,q.r,RM,q.m,E_BALL);if(j>0){hit=Math.max(hit,j/RM);if(j>2.2)q.vy=Math.min(4.5,j*.9)}}const h=bounceStatic(q,q.r,E_BALL);if(h>2.5&&q.y===0)q.vy=Math.min(3.5,h*.6)}
+  for(let i=0;i<BALLS.length;i++)for(let k=i+1;k<BALLS.length;k++)if(Math.abs(BALLS[i].y-BALLS[k].y)<.6)pair(BALLS[i],BALLS[k],BALLS[i].r,BALLS[k].r,1,1,.85);
+  R.x=body.x;R.z=body.z;R.kx+=body.vx-v0x;R.kz+=body.vz-v0z;const kd=Math.exp(-4*DT);R.kx*=kd;R.kz*=kd;if(hit>.3)R.v*=.45;R.hit=hit;
   const[px,pz]=padOf(R.carry?JOB.to:JOB.from);if(Math.hypot(R.x-px,R.z-pz)<.9){if(R.carry){R.carry=false;JOB.n++;JOB.from=JOB.to;do{JOB.to=Math.random()*3|0}while(JOB.to===JOB.from);const nf=(JOB.from+1+(Math.random()*2|0))%3;JOB.from=nf;if(JOB.to===nf)JOB.to=(nf+1)%3}else R.carry=true;jobText()}}
-function jobText(){$('job').textContent=R.carry?'Carry the cup to '+PLZ[JOB.to].n+'.':'Fetch a cup from '+PLZ[JOB.from].n+'.';$('tip').textContent=JOB.n+' delivered. Arrow keys or W A S D to drive; the wind on one bridge and the meadow flowers change how the robot moves.'}
+function jobText(){$('job').textContent=R.carry?'Carry the cup to '+PLZ[JOB.to].n+'.':'Fetch a cup from '+PLZ[JOB.from].n+'.';$('tip').textContent=JOB.n+' delivered. Drive with the arrow keys or W A S D. The crosswind on one bridge and the flowers in the meadow both change how the robot moves.'}
 function pilot(){const tp=R.carry?JOB.to:JOB.from,here=plazaOf(R.x,R.z);let ax,az;const[px,pz]=padOf(tp);
   if(here===tp){ax=px;az=pz}else{let b=null,best=1e9;for(const q of BR){if(!((q.a===tp||q.b===tp)))continue;const d=seg(q,R.x,R.z)[1]+(here>=0&&q.a!==here&&q.b!==here?50:0);if(d<best){best=d;b=q}}
     const fwd=b.b===tp,u=seg(b,R.x,R.z)[0],u2=cl(u+(fwd?2.4:-2.4),0,b.L);ax=b.ax+b.dx*u2;az=b.az+b.dz*u2;if(zoneAt(R.x,R.z)===1){ax-=WIND[0]*1.1;az-=WIND[1]*1.1}}
-  let d=Math.atan2(ax-R.x,az-R.z)-R.th;d=Math.atan2(Math.sin(d),Math.cos(d));return[Math.abs(d)<1.1?1:.25,cl(d*2-R.w*.1,-1,1)]}
+  let d=Math.atan2(ax-R.x,az-R.z)-R.th;d=Math.atan2(Math.sin(d),Math.cos(d));let tr=d*2-R.w*.1;
+  const dodge=(ox,oz,rad)=>{const dx=ox-R.x,dz=oz-R.z,dist=Math.hypot(dx,dz)-rad-RR;if(dist>1.7)return;let b=Math.atan2(dx,dz)-R.th;b=Math.atan2(Math.sin(b),Math.cos(b));if(Math.abs(b)<1.1)tr-=(b>=0?1:-1)*(1.1-Math.abs(b))*(1.7-dist)*1.6};
+  for(const[ox,oz,r]of OBS)dodge(ox,oz,r);for(const q of BALLS)dodge(q.x,q.z,q.r*.5);
+  if(R.back>0){R.back-=DT;return[-.8,R.back>.5?1:-1]}if(Math.abs(R.v)<.2){R.stuck+=DT;if(R.stuck>1.2){R.stuck=0;R.back=1}}else R.stuck=0;
+  return[Math.abs(d)<1.1?1:.25,cl(tr,-1,1)]}
 
 /* ================= the robot's own model of how it moves: a small network that learns while you play ================= */
 const NI=11,NH=48,NO=4,OS=[.13,.13,.12,.5],rn=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random());
@@ -112,6 +134,7 @@ function paint(c,ego){c.setTransform(1,0,0,1,0,0);c.fillStyle='#7fbdb6';c.fillRe
   c.fillStyle='#F5A623';for(let i=0;i<26;i++){const a=i*2.4,r=PLZ[2].r*.86*Math.sqrt((i+.5)/26);c.fillRect(PLZ[2].x+Math.cos(a)*r-.2,PLZ[2].z+Math.sin(a)*r-.2,.4,.4)}
   c.fillStyle='rgba(255,255,255,.75)';const b=BR[0];for(let i=0;i<5;i++){const u=1.5+i*2.6,s=((T*1.6+i*.37)%1)*2.2-1.1;c.fillRect(b.ax+b.dx*u+WIND[0]*s*1.4-.15,b.az+b.dz*u+WIND[1]*s*1.4-.15,.3,.3)}
   const[fx_,fz]=padOf(JOB.from),[tx,tz]=padOf(JOB.to);c.lineWidth=.3;c.strokeStyle='#2F8C8C';c.beginPath();c.arc(fx_,fz,.8,0,7);c.stroke();c.strokeStyle='#F2775A';c.beginPath();c.arc(tx,tz,.8,0,7);c.stroke();
+  c.fillStyle='#2F7D5B';for(const[ox,oz,r]of OBS){c.beginPath();c.arc(ox,oz,Math.max(r,.3),0,7);c.fill()}c.fillStyle='#1D2A5C';for(const q of BALLS){c.beginPath();c.arc(q.x,q.z,q.r+.1,0,7);c.fill()}
   if(!R.carry){c.fillStyle='#F5A623';c.fillRect(fx_-.3,fz-.3,.6,.6)}
   c.translate(R.x,R.z);c.rotate(-R.th);c.fillStyle='#F2775A';c.fillRect(-.45,-.55,.9,1.1);c.fillStyle='#1D2A5C';c.fillRect(-.3,.25,.6,.3);if(R.carry){c.fillStyle='#F5A623';c.fillRect(-.22,-.35,.44,.44)}}
 function diff(c,prev,ch){const im=c.getImageData(0,0,VW,VW).data;let n=0;if(prev)for(let gy=0;gy<GP;gy++)for(let gx=0;gx<GP;gx++){let s=0;for(let y=0;y<PS;y++){let o=((gy*PS+y)*VW+gx*PS)*4;for(let x=0;x<PS;x++,o+=4)s+=Math.abs(im[o]-prev[o])+Math.abs(im[o+1]-prev[o+1])+Math.abs(im[o+2]-prev[o+2])}const on=s>120?1:0;ch[gy*GP+gx]=on;n+=on}return[im,n]}
@@ -127,7 +150,7 @@ function sim(){T+=DT;let f,t;if(auto)[f,t]=pilot();else{f=(K.KeyW||K.ArrowUp?1:0
   paint(cE,true);paint(cW,false);let ne,nw;[prevE,ne]=diff(cE,prevE,chE);[prevW,nw]=diff(cW,prevW,chW);if(TOK.frames++>0){TOK.std+=144;TOK.e+=ne;TOK.w+=nw;TOK.ne=ne;TOK.nw=nw}}
 function panel(){const st=c=>c.n<60?0:c.err>.3?1:2,miss=CTX.filter(c=>st(c)<2).sort((a,b)=>st(a)-st(b)||a.n-b.n);
   $('cap').innerHTML=CTX.map(c=>{const s=st(c);return`<tr><td><span class="dot ${s===2?'ok':s===1?'bad':''}"></span>${c.name}</td><td>${s===0?(c.n?'barely seen':'never seen'):c.err.toFixed(2)+' m off'}</td></tr>`}).join('');
-  $('q1').textContent=miss.length?miss.slice(0,2).map(c=>c.name.toLowerCase()).join('; ')+(miss.length>2?'; and '+(miss.length-2)+' more':''):'nothing obvious. Every situation here is predicted within 30 cm.';
+  $('q1').textContent=miss.length?miss.slice(0,2).map(c=>c.name.toLowerCase()).join(' and ')+(miss.length>2?' and '+(miss.length-2)+' more':''):'nothing obvious. Every situation here is predicted within 30 cm.';
   $('q2').textContent=miss.length?(miss[0].carry?'carry a cup ':'drive empty ')+ZN[miss[0].zone].replace('on a plaza','around a plaza').replace(/^on |^in /,m=>m==='on '?'across ':'through ')+'.':'more of the same would add little.';
   $('q3').textContent=BUF.length<64?'waiting for the first few seconds of driving.':'learning from '+BUF.length.toLocaleString('en-US')+' recorded moments, 10 small updates a frame.';
   const f=Math.max(1,TOK.frames-1),ae=TOK.e/f,aw=TOK.w/f;$('t_e').textContent=ae.toFixed(1);$('t_w').textContent=aw.toFixed(1);$('x_e').textContent=ae>0?(144/ae).toFixed(1)+'× fewer':'';$('x_w').textContent=aw>0?(144/aw).toFixed(1)+'× fewer':'';
@@ -151,7 +174,9 @@ for(const p of PLZ){world.add(mk(new THREE.CylinderGeometry(p.r,p.r,.4,64),p.zon
   const n=Math.round(p.r*2.6);for(let i=0;i<n;i++){const a=i/n*PI*2;world.add(mk(new THREE.CylinderGeometry(.24,.24,14,12),STONE,p.x+Math.cos(a)*(p.r-.5),-7.4,p.z+Math.sin(a)*(p.r-.5)));const ar=mk(new THREE.TorusGeometry((p.r-.5)*PI/n*.95,.22,8,16,PI),STONE,p.x+Math.cos(a+PI/n)*(p.r-.55),-1.5,p.z+Math.sin(a+PI/n)*(p.r-.55));ar.rotation.y=-(a+PI/n)+PI/2;world.add(ar)}}
 for(const b of BR){const g=new THREE.Group();g.position.set(b.ax+b.dx*b.L/2,0,b.az+b.dz*b.L/2);g.rotation.y=Math.atan2(b.dx,b.dz);g.add(mk(new THREE.BoxGeometry(BW*2,.3,b.L),STONE,0,-.16,0));for(const s of[-1,1]){g.add(mk(new THREE.BoxGeometry(.07,.07,b.L),STONE,s*BW,.34,0));for(let u=-b.L/2+.6;u<b.L/2;u+=.9)g.add(mk(new THREE.CylinderGeometry(.03,.03,.34,6),STONE,s*BW,.17,u))}
   for(let u=-b.L/2+2;u<b.L/2-1;u+=3.2)g.add(mk(new THREE.CylinderGeometry(.2,.2,14,10),STONE,0,-7.3,u));world.add(g)}
-block(15.6,-4.6,1.3,5.2,STONE,1);block(13.3,-5.4,1,2.6,PINK,1);block(16.2,-2.2,.9,1.8,BLUE);palm(12,-.6,3.6);palm(16.4,-.9,2.8);palm(-2.6,-1.8,4.2);palm(1.6,2.9,3);daisy(-2.4,2,1.6,.8,SUNF);daisy(2.9,-2.3,2.4,1,CORAL);daisy(8.4,-14.6,2.6,1.1,SUNF);daisy(3,-15,1.8,.8,CORAL);palm(7.8,-11,3.2);
+/* railings round each plaza, open where a bridge meets it: the visible form of the edge the physics enforces */
+for(const p of PLZ){const n=Math.round(2*PI*p.r/.75),R0=p.r-.1,open=a=>BR.some(b=>seg(b,p.x+Math.cos(a)*R0,p.z+Math.sin(a)*R0)[1]<BW+.05);for(let i=0;i<n;i++){const a0=i/n*PI*2,a1=(i+1)/n*PI*2;if(open(a0))continue;const x0=p.x+Math.cos(a0)*R0,z0=p.z+Math.sin(a0)*R0;world.add(mk(new THREE.CylinderGeometry(.03,.03,.34,6),STONE,x0,.17,z0));if(open(a1))continue;const x1=p.x+Math.cos(a1)*R0,z1=p.z+Math.sin(a1)*R0,r=mk(new THREE.BoxGeometry(.07,.07,Math.hypot(x1-x0,z1-z0)),STONE,(x0+x1)/2,.34,(z0+z1)/2);r.rotation.y=Math.atan2(x1-x0,z1-z0);world.add(r)}}
+block(16.4,-3.6,1.3,5.2,STONE,1);block(15.4,-.9,1,2.6,PINK,1);block(15.3,-5.6,.9,1.8,BLUE);palm(12,-.6,3.6);palm(13.6,-.1,2.8);palm(-2.6,-1.8,4.2);palm(1.6,2.9,3);daisy(-2.4,2,1.6,.8,SUNF);daisy(2.9,-2.3,2.4,1,CORAL);daisy(8.4,-14.6,2.6,1.1,SUNF);daisy(3,-15,1.8,.8,CORAL);palm(2.6,-11.4,3.2);
 {const n=260,g=new THREE.InstancedMesh(new THREE.SphereGeometry(.11,8,6),M('#F5A623'),n),o=new THREE.Object3D(),c=new THREE.Color();for(let i=0;i<n;i++){const a=i*2.4,r=(PLZ[2].r-.3)*Math.sqrt((i+.5)/n);o.position.set(PLZ[2].x+Math.cos(a)*r,.07,PLZ[2].z+Math.sin(a)*r);o.scale.set(1,.5,1);o.updateMatrix();g.setMatrixAt(i,o.matrix);g.setColorAt(i,c.copy(lin(i%3?'#F5A623':i%2?'#F2775A':'#ffffff')))}g.receiveShadow=true;world.add(g)}
 cloud(-9,3,-9,3);cloud(22,6,-12,3.6);cloud(8,-3,6,2.4);cloud(-6,-4,-14,2.6);cloud(20,-2,3,2.2);cloud(6,9,-26,4.4);cloud(-12,8,4,3);
 const flags=[];{const b=BR[0];for(let i=0;i<4;i++){const u=2+i*3.3,x=b.ax+b.dx*u-b.dz*BW,z=b.az+b.dz*u+b.dx*BW;world.add(mk(new THREE.CylinderGeometry(.03,.03,1.5,6),STONE,x,.75,z));const f=mk(new THREE.PlaneGeometry(.7,.34),new THREE.MeshStandardMaterial({color:lin('#F2775A'),side:THREE.DoubleSide,roughness:.9}),x,1.3,z);f.geometry.translate(.35,0,0);f.rotation.y=-Math.atan2(WIND[1],WIND[0]);world.add(f);flags.push(f)}}
@@ -160,6 +185,7 @@ const bot=new THREE.Group(),wheels=[];{const body=mk(new THREE.SphereGeometry(.4
   for(const[x,z]of[[.4,.22],[-.4,.22],[.4,-.3],[-.4,-.3]]){const w=mk(new THREE.CylinderGeometry(.2,.2,.12,18),CORAL,x,.2,z);w.rotation.z=PI/2;bot.add(w);wheels.push(w)}}world.add(bot);
 const cup=new THREE.Group();cup.add(mk(new THREE.CylinderGeometry(.17,.13,.36,20),SUNF),mk(new THREE.TorusGeometry(.1,.03,8,14),SUNF,.21,0,0));world.add(cup);
 const ringG=new THREE.RingGeometry(.7,.92,40),padA=mk(ringG,new THREE.MeshBasicMaterial({color:0x2f8c8c,side:THREE.DoubleSide})),padB=mk(ringG,new THREE.MeshBasicMaterial({color:0xf2775a,side:THREE.DoubleSide}));padA.rotation.x=padB.rotation.x=-PI/2;padA.castShadow=padB.castShadow=false;world.add(padA,padB);
+const ballM=BALLS.map((q,i)=>{const m=mk(new THREE.SphereGeometry(q.r,20,14),M(['#F2775A','#9CC9DA','#ffffff'][i%3],{roughness:.5}));const band=mk(new THREE.TorusGeometry(q.r*.98,.03,8,24),NAVY);m.add(band);world.add(m);return m});
 const ghosts=[];{const g=new THREE.SphereGeometry(.11,10,8);for(let i=0;i<10;i++){const m=mk(g,new THREE.MeshBasicMaterial({color:0x1d2a5c,transparent:true,opacity:.7-i*.05}));m.castShadow=m.receiveShadow=false;world.add(m);ghosts.push(m)}}
 
 /* ================= controls and the loop ================= */
@@ -172,6 +198,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=inne
 let last=0,acc=0,fr=0,camTh=R.th;const cp=new THREE.Vector3(8,14,12),cl_=new THREE.Vector3(),lk=new THREE.Vector3(R.x,.6,R.z),V={x:R.x,z:R.z,th:R.th},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function tick(ts){requestAnimationFrame(tick);const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;fr++;acc+=dt;let n=0;while(acc>=DT&&n++<3){acc-=DT;sim()}learn(10);
   {const k=Math.min(1,dt*14);V.x+=(R.x-V.x)*k;V.z+=(R.z-V.z)*k;V.th+=wrap(R.th-V.th)*k;camTh+=wrap(R.th-camTh)*Math.min(1,dt*1.1)}bot.position.set(V.x,0,V.z);bot.rotation.y=V.th;wheels.forEach(w=>w.rotation.x+=R.v*dt/.2);
+  BALLS.forEach((q,i)=>{const m=ballM[i];m.position.set(q.x,q.r+q.y,q.z);const sp=Math.hypot(q.vx,q.vz);if(sp>.02){m.rotateOnWorldAxis(new THREE.Vector3(q.vz/sp,0,-q.vx/sp),sp*dt/q.r)}});
   const[fx_,fz]=padOf(JOB.from),[tx,tz]=padOf(JOB.to);padA.position.set(fx_,.02,fz);padB.position.set(tx,.02,tz);padA.visible=!R.carry;
   if(R.carry)cup.position.set(V.x-Math.sin(V.th)*.08,1.06,V.z-Math.cos(V.th)*.08);else cup.position.set(fx_,.19+Math.sin(ts/300)*.04,fz);
   let f=0,t=0;if(auto)[f,t]=pilot();else{f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0);t=(K.KeyA||K.ArrowLeft?1:0)-(K.KeyD||K.ArrowRight?1:0)}
@@ -181,7 +208,7 @@ function tick(ts){requestAnimationFrame(tick);const dt=Math.min(.05,(ts-last)/10
   const tt=ts/1000;for(const[g,y,ph,amp,sw]of drift){if(sw)g.rotation.z=Math.sin(tt*.8+ph)*.06;else g.position.y=y+Math.sin(tt*.4+ph)*amp}flags.forEach((f2,i)=>f2.rotation.z=Math.sin(tt*7+i)*.12);
   if(fr%6===0)panel();renderer.render(world,cam)}
 requestAnimationFrame(tick);
-window.__cc={cam:()=>[cam.position.x,cam.position.z,camTh,R.w],fast(n){for(let i=0;i<n;i++){sim();learn(10)}panel()},stat:()=>({jobs:JOB.n,buf:BUF.length,err:errNow,loss,tok:TOK,ctx:CTX.map(c=>[c.name,c.n,+c.err.toFixed(3)]),pos:[R.x,R.z]}),auto:setAuto};
+window.__cc={balls:()=>BALLS.map(q=>[+q.x.toFixed(2),+q.z.toFixed(2),+Math.hypot(q.vx,q.vz).toFixed(2),+sd(q.x,q.z,q.r).toFixed(2)]),inside:()=>sd(R.x,R.z,RR)<=.02&&OBS.every(([x,z,r])=>Math.hypot(R.x-x,R.z-z)>=r+RR-.02),cam:()=>[cam.position.x,cam.position.z,camTh,R.w],fast(n){for(let i=0;i<n;i++){sim();learn(10)}panel()},stat:()=>({jobs:JOB.n,buf:BUF.length,err:errNow,loss,tok:TOK,ctx:CTX.map(c=>[c.name,c.n,+c.err.toFixed(3)]),pos:[R.x,R.z]}),auto:setAuto};
 }
 </script>
 <a class="envback" href="../index.html">← Envision</a>
