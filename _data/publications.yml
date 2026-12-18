@@ -21,12 +21,23 @@
     - { name: arXiv, url: "https://arxiv.org/abs/2612.05635" }
     - { name: PDF, url: "https://arxiv.org/pdf/2612.05635v1" }
 
+- title: "Noether World Models: An Exactly Conserved Family of Latent Invariants"
+  key: noether-world-models
+  authors: "**Jiaqian Zhu** et al."
+  note: "First author · Project lead"
+  type: conference
+  venue: "ICLR 2027"
+  image: /assets/images/pubs/noether-world-models.jpg
+  summary: "World models drift because no quantity of the latent is held fixed along a rollout. NWM assembles the transition generator as a graph Laplacian over object subspaces and advances it with a Cayley transform, so a 2m²-dimensional family of quadratic invariants is conserved exactly at every value of the weights. It holds the whole family at double precision with 32× fewer parameters than the strongest physics-structured baseline, and leads unconstrained transitions by 1.9 dB under a zero-shot change of force law."
+  # links:
+  #   - { name: OpenReview, url: "https://openreview.net/forum?id=XXXX" }
+
 - title: "SPEC: Exact Structural Constraints Are Cheap, Specifying Them Is Not"
   key: spec
   authors: "**Jiaqian Zhu** et al."
   note: "First author · Project lead"
-  type: preprint
-  venue: "Preprint, under review, 2026"
+  type: conference
+  venue: "ICLR 2027"
   image: /assets/images/pubs/spec.jpg
   summary: "Exact structure-preserving dynamics rest on a specification that a prediction loss cannot test. SPEC makes it computable from trajectory data and enforces an exact constraint only where the data support one, holding the selected law to 10⁻¹⁵ against 10⁻³ for a penalty."
   # links:
