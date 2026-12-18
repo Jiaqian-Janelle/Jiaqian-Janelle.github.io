@@ -28,7 +28,7 @@
   type: conference
   venue: "ICLR 2027"
   image: /assets/images/pubs/noether-world-models.jpg
-  summary: "World models drift because no quantity of the latent is held fixed along a rollout. NWM assembles the transition generator as a graph Laplacian over object subspaces and advances it with a Cayley transform, so a 2m²-dimensional family of quadratic invariants is conserved exactly at every value of the weights. It holds the whole family at double precision with 32× fewer parameters than the strongest physics-structured baseline, and leads unconstrained transitions by 1.9 dB under a zero-shot change of force law."
+  summary: "World models drift because no quantity of the latent is held fixed along a rollout. NWM assembles the transition generator as a graph Laplacian over object subspaces and advances it with a Cayley transform, so a 2m²-dimensional family of quadratic invariants is conserved exactly at every value of the weights. It holds the whole family at double precision with 32× fewer parameters than the strongest physics-structured baseline, and leads the MLP and GRU transitions by 1.9 dB under a zero-shot change of force law."
   # links:
   #   - { name: OpenReview, url: "https://openreview.net/forum?id=XXXX" }
 
